@@ -240,6 +240,7 @@ const { latestHref = '/posts' } = Astro.props;
 			const mx = cx + off * 0.8;
 			const my = cy - off * 0.6;
 			const hz = Math.floor(st.rows * 0.5);
+			figure(t, hz * st.ch);
 			const B: number[][] = Array.from({ length: 2 * N + 1 }, () => []);
 			for (let y = 0; y < st.rows; y++)
 				for (let x = 0; x < st.cols; x++) {
@@ -265,6 +266,9 @@ const { latestHref = '/posts' } = Astro.props;
 						b = (sand(x, y, t) * (1 - glit * 0.4) + glit * 0.6 * (hash(x, y + Math.floor(t / 2)) < 0.5 ? 1 : 0.3)) * quiet(px, py);
 						if (b < 0.3 && hash(x + Math.floor(t / 2) * 7, y) < 0.006) { B[2 * N].push(x, y); continue; }
 					}
+					const cov = coverAt(x, y);
+					if (cov > 0.32) continue;
+					if (cov > 0.04) b = Math.max(b, 0.55 + cov);
 					if (b <= 0.04) continue;
 					B[pal * N + Math.round(clamp(b, 0, 1) * (N - 1))].push(x, y);
 				}
@@ -288,163 +292,84 @@ const { latestHref = '/posts' } = Astro.props;
 				const c = speck ? '.' : CH[clamp(Math.round(v * (CH.length - 1)), 1, CH.length - 1)];
 				for (let j = 0; j < a.length; j += 2) ctx!.fillText(c, a[j] * st.cw, a[j + 1] * st.ch);
 			}
-			details(t, rgb(lerp(bg, [6, 2, 1], 0.75)), hz * st.ch);
 		}
-		// tiny silhouettes for scale: stillsuited walkers on a dune ridge, ornithopters over the far horizon
-		function details(t: number, ink: string, horizon: number) {
-			const W = st.w;
-			const H = st.h;
-			const c = ctx!;
-			c.save();
-			c.fillStyle = ink;
-			c.strokeStyle = ink;
+		// a lone cloaked figure on the far ridge, cape in the wind, drawn into the character grid:
+		// cells it covers go dark like the moon, cells on its edge catch the eclipse light
+		const fig = document.createElement('canvas');
+		const fctx = fig.getContext('2d', { willReadFrequently: true });
+		let cover: Float32Array | null = null;
+		let fx0 = 0;
+		let fy0 = 0;
+		let fw = 0;
+		let fh = 0;
+		function figure(t: number, horizonY: number) {
+			cover = null;
+			// on narrow screens the eclipse is too small to backlight a figure
+			if (!fctx || st.w < 700) return;
+			const h = clamp(st.h * 0.11, 60, 110);
+			// stands on the far horizon, against the glow beneath the eclipse
+			const footX = st.w * 0.57;
+			const footY = horizonY + st.ch * 0.6;
+			const SS = 3; // samples per cell side
+			fx0 = Math.floor((footX - h * 0.35) / st.cw);
+			fy0 = Math.floor((footY - h * 1.05) / st.ch);
+			fw = Math.ceil((h * 1.45) / st.cw);
+			fh = Math.ceil((h * 1.1) / st.ch) + 1;
+			fig.width = fw * SS;
+			fig.height = fh * SS;
+			const c = fctx;
+			c.setTransform(1, 0, 0, 1, 0, 0);
+			c.clearRect(0, 0, fig.width, fig.height);
+			c.setTransform(SS / st.cw, 0, 0, SS / st.ch, -fx0 * SS, -fy0 * SS);
+			c.translate(footX, footY);
+			c.scale(h, h);
+			c.fillStyle = c.strokeStyle = '#000';
 			c.lineCap = 'round';
-			c.lineJoin = 'round';
-			// backlit by the eclipse: a soft warm rim around every silhouette
-			c.shadowColor = 'rgba(226, 104, 72, 0.8)';
-			c.shadowBlur = 6;
-
-			const hgt = clamp(H * 0.024, 12, 22);
-			const span = 0.16;
-			for (let k = 0; k < 4; k++) {
-				const u = ((t * 0.00018 + 0.05 + k * 0.011) % span) / span;
-				const fade = clamp(u / 0.08, 0, 1) * clamp((1 - u) / 0.08, 0, 1);
-				if (fade <= 0) continue;
-				const fx = W * (0.68 - u * span);
-				const h = hgt * (k === 3 ? 0.88 : 1);
-				c.globalAlpha = fade;
-				walker(fx, ridge(1, fx, t), h, -1, t * 0.16 + k * 1.9, k === 0);
-			}
-
-			// a parked ornithopter far out on the flat, and two in flight
-			c.globalAlpha = 0.9;
-			orni(W * 0.11, horizon - 1, clamp(W * 0.03, 22, 44), 1, 0, true);
-			const fly = (speed: number, off: number, x0: number, x1: number, alt: number, L: number, ph: number) => {
-				const u = (t * speed + off) % 1;
-				c.globalAlpha = clamp(u / 0.1, 0, 1) * clamp((1 - u) / 0.1, 0, 1);
-				const y = horizon - H * alt + Math.sin(t * 0.03 + ph) * H * 0.006;
-				orni(W * (x0 + (x1 - x0) * u), y, L, 1, t * 1.1 + ph, false);
-			};
-			fly(0.0005, 0.45, 0.0, 0.42, 0.13, clamp(W * 0.05, 34, 72), 0);
-			fly(0.00035, 0.1, 0.04, 0.36, 0.07, clamp(W * 0.028, 20, 40), 2);
-			c.restore();
-		}
-		// a figure in a stillsuit with a pack, mid-stride; dir -1 walks left
-		function walker(x: number, ground: number, h: number, dir: number, ph: number, staff: boolean) {
-			const c = ctx!;
-			const P = (px: number, py: number): [number, number] => [x + dir * px * h, py];
-			const hipY = ground - h * 0.5 + Math.cos(ph * 2) * h * 0.015;
-			const hip = P(0, hipY);
-			const leg = (phase: number) => {
-				const th = 0.48 * Math.sin(phase);
-				const bend = 0.7 * Math.max(0, Math.sin(phase + 1.7));
-				const kx = Math.sin(th) * 0.26;
-				const ky = hipY + Math.cos(th) * 0.26 * h;
-				const fxp = kx + Math.sin(th - bend) * 0.26;
-				const fy = Math.min(ground, ky + Math.cos(th - bend) * 0.26 * h);
-				c.beginPath();
-				c.moveTo(...hip);
-				c.lineTo(...P(kx, ky));
-				c.lineTo(...P(fxp, fy));
-				c.lineTo(...P(fxp + 0.07, fy));
-				c.stroke();
-			};
-			const arm = (phase: number) => {
-				const a = -0.4 * Math.sin(phase);
-				const sx = 0.075;
-				const sy = hipY - h * 0.27;
-				const ex = sx + Math.sin(a) * 0.15;
-				const ey = sy + Math.cos(a) * 0.15 * h;
-				c.beginPath();
-				c.moveTo(...P(sx, sy));
-				c.lineTo(...P(ex, ey));
-				c.lineTo(...P(ex + Math.sin(a + 0.5) * 0.14, ey + Math.cos(a + 0.5) * 0.14 * h));
-				c.stroke();
-			};
-			c.lineWidth = Math.max(1, h * 0.085);
-			leg(ph + Math.PI);
-			arm(ph);
-			leg(ph);
-			// torso leaning into the walk
-			c.lineWidth = Math.max(1.4, h * 0.15);
+			// legs, a little apart
+			c.lineWidth = 0.075;
 			c.beginPath();
-			c.moveTo(...hip);
-			c.lineTo(...P(0.07, hipY - h * 0.3));
+			c.moveTo(-0.09, 0); c.lineTo(-0.04, -0.44);
+			c.moveTo(0.07, 0); c.lineTo(0.03, -0.44);
 			c.stroke();
-			// pack
+			// body and hood
 			c.beginPath();
-			c.ellipse(...P(-0.07, hipY - h * 0.2), h * 0.075, h * 0.13, dir * 0.2, 0, Math.PI * 2);
-			c.fill();
-			// hooded head
-			c.beginPath();
-			c.ellipse(...P(0.1, hipY - h * 0.4), h * 0.06, h * 0.07, dir * 0.3, 0, Math.PI * 2);
-			c.fill();
-			c.lineWidth = Math.max(1, h * 0.065);
-			arm(ph + Math.PI);
-			if (staff) {
-				c.lineWidth = Math.max(0.8, h * 0.035);
-				const hx = 0.075 + Math.sin(0.4 * Math.sin(ph)) * 0.15 + 0.06;
-				c.beginPath();
-				c.moveTo(...P(hx + 0.04, hipY - h * 0.45));
-				c.lineTo(...P(hx - 0.06, ground));
-				c.stroke();
-			}
-		}
-		// an ornithopter in side view: long fuselage, angled nose, two pairs of dragonfly wings
-		function orni(x: number, y: number, L: number, dir: number, flap: number, parked: boolean) {
-			const c = ctx!;
-			c.save();
-			c.translate(x, y - (parked ? L * 0.17 : 0));
-			c.scale(dir * L, L);
-			const px = 1 / L;
-			// angular cockpit block up front, long tapering tail
-			const body: [number, number][] = [
-				[0.5, 0.02], [0.47, -0.06], [0.4, -0.11], [0.28, -0.125], [0.1, -0.12], [-0.15, -0.1],
-				[-0.45, -0.06], [-0.55, -0.045], [-0.55, -0.015], [-0.3, 0.0], [0.05, 0.05], [0.32, 0.065],
-				[0.44, 0.055],
-			];
-			c.beginPath();
-			body.forEach(([bx, by], i) => (i ? c.lineTo(bx, by) : c.moveTo(bx, by)));
+			c.moveTo(-0.12, -0.74); c.lineTo(0.1, -0.76); c.lineTo(0.09, -0.4); c.lineTo(-0.09, -0.4);
 			c.closePath();
 			c.fill();
-			c.fillRect(-0.2, -0.165, 0.34, 0.06); // wing housing
-			const wing = (rx: number, a: number) => {
-				const dx = -Math.cos(a);
-				const dy = -Math.sin(a);
-				const nx = -dy;
-				const ny = dx;
-				const len = 0.72;
-				c.beginPath();
-				c.moveTo(rx + nx * 0.035, -0.15 + ny * 0.035);
-				c.lineTo(rx + dx * len + nx * 0.028, -0.15 + dy * len + ny * 0.028);
-				c.lineTo(rx + dx * (len + 0.05), -0.15 + dy * (len + 0.05) + ny * 0.005);
-				c.lineTo(rx + dx * len - nx * 0.02, -0.15 + dy * len - ny * 0.02);
-				c.lineTo(rx - nx * 0.025, -0.15 - ny * 0.025);
-				c.closePath();
-				c.fill();
-			};
-			if (parked) {
-				wing(0.1, 0.16);
-				wing(-0.08, 0.08);
-			} else {
-				const base = c.globalAlpha;
-				for (const [i, rx] of [0.1, -0.08].entries()) {
-					const ph = flap + i * 1.4;
-					c.globalAlpha = base * 0.35; // motion blur ghost
-					wing(rx, 0.1 + 0.3 * Math.sin(ph - 0.6));
-					c.globalAlpha = base;
-					wing(rx, 0.1 + 0.3 * Math.sin(ph));
-				}
-			}
-			// landing gear
-			c.lineWidth = 1.2 * px;
-			const legLen = parked ? 0.1 : 0.05;
 			c.beginPath();
-			c.moveTo(0.22, 0.06); c.lineTo(0.27, 0.06 + legLen); c.lineTo(0.33, 0.06 + legLen);
-			c.moveTo(-0.12, 0.03); c.lineTo(-0.17, 0.03 + legLen); c.lineTo(-0.09, 0.03 + legLen);
+			c.ellipse(-0.005, -0.85, 0.07, 0.09, 0, 0, Math.PI * 2);
+			c.fill();
+			c.lineWidth = 0.06;
+			c.beginPath();
+			c.moveTo(-0.11, -0.72); c.lineTo(-0.16, -0.5);
 			c.stroke();
-			c.restore();
+			// cape streaming to the right, rippling
+			const w = (k: number) => 0.045 * Math.sin(t * 0.22 + k);
+			c.beginPath();
+			c.moveTo(0.0, -0.82);
+			c.quadraticCurveTo(0.3, -0.74 + w(0), 0.55, -0.62 + w(1));
+			c.quadraticCurveTo(0.72, -0.56 + w(2), 0.92, -0.58 + w(2.6));
+			c.quadraticCurveTo(0.74, -0.47 + w(3), 0.48, -0.44 + w(4));
+			c.quadraticCurveTo(0.6, -0.36 + w(4.5), 0.64, -0.3 + w(5));
+			c.quadraticCurveTo(0.4, -0.27 + w(5.5), 0.08, -0.36);
+			c.closePath();
+			c.fill();
+			const img = c.getImageData(0, 0, fig.width, fig.height).data;
+			cover = new Float32Array(fw * fh);
+			for (let y = 0; y < fh; y++)
+				for (let x = 0; x < fw; x++) {
+					let sum = 0;
+					for (let j = 0; j < SS; j++)
+						for (let i = 0; i < SS; i++) sum += img[((y * SS + j) * fig.width + x * SS + i) * 4 + 3];
+					cover[y * fw + x] = sum / (255 * SS * SS);
+				}
 		}
+		const coverAt = (x: number, y: number) => {
+			if (!cover) return 0;
+			const i = x - fx0;
+			const j = y - fy0;
+			return i < 0 || j < 0 || i >= fw || j >= fh ? 0 : cover[j * fw + i];
+		};
 		let last = 0;
 		function loop(now: number) {
 			if (!st.running) return;
