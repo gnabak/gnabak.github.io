@@ -221,8 +221,7 @@ const { latestHref = '/posts' } = Astro.props;
 				const b = shade * (0.7 + 0.4 * rip);
 				return b + (0.3 - b) * DUNES[i].haze * 0.6;
 			}
-			// haze hanging over the far dunes, brightest at the horizon
-			return 0.22 + 0.1 * Math.sin(x * 0.08 - t * 0.04 + y) + 0.4 * Math.exp(-Math.max(0, py - st.h * 0.5) / (st.h * 0.03));
+			return 0.22 + 0.1 * Math.sin(x * 0.08 - t * 0.04 + y);
 		}
 		function draw() {
 			const t = st.t;
@@ -241,6 +240,7 @@ const { latestHref = '/posts' } = Astro.props;
 			const mx = cx + off * 0.8;
 			const my = cy - off * 0.6;
 			const hz = Math.floor(st.rows * 0.5);
+			figure(t);
 			const B: number[][] = Array.from({ length: 2 * N + 1 }, () => []);
 			for (let y = 0; y < st.rows; y++)
 				for (let x = 0; x < st.cols; x++) {
@@ -266,6 +266,15 @@ const { latestHref = '/posts' } = Astro.props;
 						b = (sand(x, y, t) * (1 - glit * 0.4) + glit * 0.6 * (hash(x, y + Math.floor(t / 2)) < 0.5 ? 1 : 0.3)) * quiet(px, py);
 						if (b < 0.3 && hash(x + Math.floor(t / 2) * 7, y) < 0.006) { B[2 * N].push(x, y); continue; }
 					}
+					if (cover) {
+						const hx = (px - halo.x) / halo.rx;
+						const hy = (py - halo.y) / halo.ry;
+						const d2 = hx * hx + hy * hy;
+						if (d2 < 1) b = Math.max(b, (0.2 + 0.5 * (1 - d2)) * (0.85 + 0.15 * hash(x, y + Math.floor(t / 2))));
+					}
+					const cov = coverAt(x, y);
+					if (cov > 0.32) continue;
+					if (cov > 0.04) b = Math.max(b, 0.55 + cov);
 					if (b <= 0.04) continue;
 					B[pal * N + Math.round(clamp(b, 0, 1) * (N - 1))].push(x, y);
 				}
@@ -289,53 +298,106 @@ const { latestHref = '/posts' } = Astro.props;
 				const c = speck ? '.' : CH[clamp(Math.round(v * (CH.length - 1)), 1, CH.length - 1)];
 				for (let j = 0; j < a.length; j += 2) ctx!.fillText(c, a[j] * st.cw, a[j + 1] * st.ch);
 			}
-			figure(t, rgb(lerp(bg, [8, 2, 1], 0.7)));
 		}
-		// a lone cloaked figure on a dune crest, cape in the wind; cut out of the characters like the moon
-		function figure(t: number, ink: string) {
-			if (st.w < 700) return;
-			const c = ctx!;
-			const h = clamp(st.h * 0.04, 22, 40);
-			// stand on the crest of the far dune, against the bright horizon under the eclipse
-			let footX = st.w * 0.62;
-			let footY = Infinity;
-			for (let x = st.w * 0.55; x < st.w * 0.78; x += 2) {
-				const y = ridge(0, x, t);
-				if (y < footY) { footY = y; footX = x; }
+		// a lone cloaked figure on the far ridge, cape in the wind, drawn into the character grid:
+		// cells it covers go dark like the moon, cells on its edge catch the eclipse light
+		const fig = document.createElement('canvas');
+		const fctx = fig.getContext('2d', { willReadFrequently: true });
+		let cover: Float32Array | null = null;
+		let figX: number | null = null;
+		let halo = { x: 0, y: 0, rx: 1, ry: 1 };
+		let fx0 = 0;
+		let fy0 = 0;
+		let fw = 0;
+		let fh = 0;
+		function figure(t: number) {
+			cover = null;
+			// on narrow screens the eclipse is too small to backlight a figure
+			if (!fctx || st.w < 700) return;
+			const h = clamp(st.h * 0.08, 48, 80);
+			// stands on the near dune where the dune behind it is sunlit, so the silhouette reads;
+			// the spot is chosen once, then the figure rides the dune as it drifts
+			if (figX === null) {
+				let bestScore = -Infinity;
+				for (let x = st.w * 0.56; x < st.w * 0.86; x += 4) {
+					const gy = ridge(2, x, t);
+					if (gy > st.h * 0.74) continue; // keep clear of the text box below
+					const tilt = Math.abs(ridge(2, x + 8, t) - ridge(2, x - 8, t)) / 16;
+					let lit = 0;
+					let n = 0;
+					for (let py = gy - h; py < gy - h * 0.15; py += st.ch)
+						for (let px = x - h * 0.15; px < x + h * 0.85; px += st.cw) {
+							lit += sand(Math.floor(px / st.cw), Math.floor(py / st.ch), t);
+							n++;
+						}
+					const score = lit / Math.max(1, n) - tilt * 0.8;
+					if (score > bestScore) { bestScore = score; figX = x; }
+				}
 			}
-			c.save();
-			c.translate(footX, footY + h * 0.04);
+			const footX = figX ?? st.w * 0.7;
+			const footY = ridge(2, footX, t) + st.ch * 0.3;
+			// a pocket of blown sand catching the light behind the figure, so it stands out
+			halo = { x: footX + h * 0.3, y: footY - h * 0.55, rx: h * 1.05, ry: h * 0.75 };
+			const SS = 4; // samples per cell side
+			fx0 = Math.floor((footX - h * 0.35) / st.cw);
+			fy0 = Math.floor((footY - h * 1.05) / st.ch);
+			fw = Math.ceil((h * 1.45) / st.cw);
+			fh = Math.ceil((h * 1.1) / st.ch) + 1;
+			fig.width = fw * SS;
+			fig.height = fh * SS;
+			const c = fctx;
+			c.setTransform(1, 0, 0, 1, 0, 0);
+			c.clearRect(0, 0, fig.width, fig.height);
+			c.setTransform(SS / st.cw, 0, 0, SS / st.ch, -fx0 * SS, -fy0 * SS);
+			c.translate(footX, footY);
 			c.scale(h, h);
-			c.fillStyle = c.strokeStyle = ink;
+			c.fillStyle = c.strokeStyle = '#000';
 			c.lineCap = 'round';
-			c.lineWidth = 0.08;
+			// legs, a little apart
+			c.lineWidth = 0.075;
 			c.beginPath();
-			c.moveTo(-0.07, 0); c.lineTo(-0.035, -0.44);
-			c.moveTo(0.06, 0); c.lineTo(0.03, -0.44);
+			c.moveTo(-0.09, 0); c.lineTo(-0.04, -0.44);
+			c.moveTo(0.07, 0); c.lineTo(0.03, -0.44);
 			c.stroke();
+			// body and hood
 			c.beginPath();
-			c.moveTo(-0.11, -0.74); c.lineTo(0.09, -0.76); c.lineTo(0.08, -0.4); c.lineTo(-0.08, -0.4);
+			c.moveTo(-0.12, -0.74); c.lineTo(0.1, -0.76); c.lineTo(0.09, -0.4); c.lineTo(-0.09, -0.4);
 			c.closePath();
 			c.fill();
 			c.beginPath();
-			c.ellipse(-0.005, -0.85, 0.065, 0.085, 0, 0, Math.PI * 2);
+			c.ellipse(-0.005, -0.85, 0.07, 0.09, 0, 0, Math.PI * 2);
 			c.fill();
-			c.lineWidth = 0.055;
+			c.lineWidth = 0.06;
 			c.beginPath();
-			c.moveTo(-0.1, -0.72); c.lineTo(-0.15, -0.5);
+			c.moveTo(-0.11, -0.72); c.lineTo(-0.16, -0.5);
 			c.stroke();
-			const w = (k: number) => 0.04 * Math.sin(t * 0.22 + k);
+			// cape streaming to the right, rippling
+			const w = (k: number) => 0.045 * Math.sin(t * 0.22 + k);
 			c.beginPath();
-			c.moveTo(0.0, -0.8);
-			c.quadraticCurveTo(0.28, -0.72 + w(0), 0.5, -0.62 + w(1));
-			c.quadraticCurveTo(0.68, -0.56 + w(2), 0.88, -0.58 + w(2.6));
-			c.quadraticCurveTo(0.7, -0.48 + w(3), 0.46, -0.45 + w(4));
-			c.quadraticCurveTo(0.58, -0.38 + w(4.5), 0.62, -0.32 + w(5));
-			c.quadraticCurveTo(0.38, -0.28 + w(5.5), 0.07, -0.37);
+			c.moveTo(0.0, -0.82);
+			c.quadraticCurveTo(0.3, -0.74 + w(0), 0.55, -0.62 + w(1));
+			c.quadraticCurveTo(0.72, -0.56 + w(2), 0.92, -0.58 + w(2.6));
+			c.quadraticCurveTo(0.74, -0.47 + w(3), 0.48, -0.44 + w(4));
+			c.quadraticCurveTo(0.6, -0.36 + w(4.5), 0.64, -0.3 + w(5));
+			c.quadraticCurveTo(0.4, -0.27 + w(5.5), 0.08, -0.36);
 			c.closePath();
 			c.fill();
-			c.restore();
+			const img = c.getImageData(0, 0, fig.width, fig.height).data;
+			cover = new Float32Array(fw * fh);
+			for (let y = 0; y < fh; y++)
+				for (let x = 0; x < fw; x++) {
+					let sum = 0;
+					for (let j = 0; j < SS; j++)
+						for (let i = 0; i < SS; i++) sum += img[((y * SS + j) * fig.width + x * SS + i) * 4 + 3];
+					cover[y * fw + x] = sum / (255 * SS * SS);
+				}
 		}
+		const coverAt = (x: number, y: number) => {
+			if (!cover) return 0;
+			const i = x - fx0;
+			const j = y - fy0;
+			return i < 0 || j < 0 || i >= fw || j >= fh ? 0 : cover[j * fw + i];
+		};
 		let last = 0;
 		function loop(now: number) {
 			if (!st.running) return;
@@ -366,7 +428,7 @@ const { latestHref = '/posts' } = Astro.props;
 			}
 		}
 		const onReduce = () => { update(); draw(); };
-		const heroResize = new ResizeObserver(() => { size(); draw(); });
+		const heroResize = new ResizeObserver(() => { size(); figX = null; draw(); });
 		heroResize.observe(canvas);
 		const heroSeen = new IntersectionObserver((es) => { st.visible = es[0].isIntersecting; update(); });
 		heroSeen.observe(canvas);
