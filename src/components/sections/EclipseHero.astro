@@ -409,6 +409,12 @@ const { latestHref = '/posts' } = Astro.props;
 					const i = hc + dx;
 					if (i >= 0 && i < fw) cover[hr * fw + i] = 0.1;
 				}
+				// the shoulders: the cells either side of the head, one row down, are always part of the body
+				if (hr + 1 < fh)
+					for (const dx of [-1, 1]) {
+						const i = hc + dx;
+						if (i >= 0 && i < fw) cover[(hr + 1) * fw + i] = 1;
+					}
 				// the cell between the legs always holds a character, whatever the cape does
 				for (let y = 0; y < fh; y++) {
 					const yc = (fy0 + y + 0.5) * st.ch;
