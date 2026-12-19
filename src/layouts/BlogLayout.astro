@@ -1,7 +1,9 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import RelatedPosts from '@/components/blog/RelatedPosts.astro';
-import Badge from '@/components/ui/Badge.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import DuneBand from '@/components/sections/DuneBand.astro';
 import type { CollectionEntry } from 'astro:content';
 import { formatDate } from '@/utils/formatDate';
 import { getReadingTime } from '@/utils/getRelatedPosts';
@@ -23,87 +25,87 @@ const readingTime = getReadingTime(post.body);
 	publishedTime={pubDate.toISOString()}
 >
 	<div id="reading-progress" aria-hidden="true"></div>
-	<nav class="container mx-auto px-4 pt-6 pb-2">
-		<div class="mx-auto max-w-3xl">
-			<a href="/" class="inline-flex items-center gap-2 font-mono text-sm text-comment hover:text-green transition-colors">
-				<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" style="image-rendering: pixelated;">
-					<rect x="6" y="2" width="2" height="2"/>
-					<rect x="4" y="4" width="2" height="2"/>
-					<rect x="2" y="6" width="2" height="4"/>
-					<rect x="4" y="10" width="2" height="2"/>
-					<rect x="6" y="12" width="2" height="2"/>
-					<rect x="4" y="7" width="10" height="2"/>
-				</svg>
-				back
-			</a>
-		</div>
-	</nav>
+	<div class="relative">
+		<div class="absolute inset-x-0 top-0 z-20"><SiteNav /></div>
+		<DuneBand title={title} kicker="Essay" compact>
+			<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-xs text-comment">
+				<time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+				<span>{readingTime} min read</span>
+				{tags && tags.length > 0 && (
+					<span class="flex flex-wrap gap-x-3">
+						{tags.map((tag) => (
+							<a href={`/posts/tag/${tag.toLowerCase()}`} class="text-orange hover:text-gold transition-colors">{tag}</a>
+						))}
+					</span>
+				)}
+			</div>
+			{description && <p class="mt-6 max-w-2xl text-lg text-foreground/75">{description}</p>}
+		</DuneBand>
+	</div>
 
-	<main class="container mx-auto px-4 py-12">
-		<div class="mx-auto max-w-3xl">
-			<!-- Hero image -->
+	<main class="relative z-10 container mx-auto px-4 pb-16 sm:px-8">
+		<div class="mx-auto max-w-5xl">
 			{image && (
-				<div class="mb-10 overflow-hidden rounded-lg">
-					<img src={image} alt={imageAlt ?? ''} class="w-full object-cover max-h-96" />
+				<div class="mb-12 overflow-hidden">
+					<img src={image} alt={imageAlt ?? ''} class="w-full object-cover max-h-[28rem]" />
 				</div>
 			)}
-
-			<!-- Post header -->
-			<header class="mb-12 space-y-4">
-				<h1 class="font-display text-3xl font-bold sm:text-4xl text-gold">{title}</h1>
-				<div class="flex flex-wrap items-center gap-3 font-mono text-sm text-comment">
-					<time datetime={pubDate.toISOString()}>
-						{formatDate(pubDate)}
-					</time>
-					<span class="text-lime">{readingTime} min read</span>
-				</div>
-				{tags && tags.length > 0 && (
-					<div class="flex flex-wrap gap-2">
-						{tags.map((tag) => (
-							<Badge href={`/posts/tag/${tag.toLowerCase()}`}>{tag}</Badge>
-						))}
-					</div>
-				)}
-			</header>
-
-			<!-- Content -->
-			<article class="prose prose-lg max-w-none">
+			<article class="prose prose-lg mx-auto max-w-[68ch] lg:mx-0 lg:ml-[calc(180px+2.5rem)]">
 				<slot />
 			</article>
 
-			<!-- Related Posts -->
 			{relatedPosts.length > 0 && <RelatedPosts posts={relatedPosts} />}
 		</div>
 	</main>
+	<SiteFooter />
 </BaseLayout>
 
 <style is:global>
+	.prose {
+		font-size: 1.15rem;
+		line-height: 1.75;
+	}
+	.prose p, .prose li {
+		color: rgb(var(--color-foreground) / 0.86);
+	}
 	.prose h2 {
-		@apply scroll-mt-24 font-display text-2xl font-bold mt-12 mb-4 text-gold;
+		@apply scroll-mt-24 text-4xl sm:text-5xl leading-[0.95] mt-16 mb-5 text-foreground;
+		font-stretch: 62%;
+		font-weight: 900;
+		text-transform: uppercase;
 	}
-
 	.prose h3 {
-		@apply scroll-mt-24 font-display text-xl font-bold mt-8 mb-3 text-gold/85;
+		@apply scroll-mt-24 text-2xl font-bold mt-10 mb-3 text-gold [font-stretch:112%];
 	}
-
 	.prose a {
-		@apply text-green hover:text-green/80 transition-colors;
+		@apply text-green underline decoration-orange/50 underline-offset-4 hover:text-gold hover:decoration-gold transition-colors;
 	}
-
+	.prose strong {
+		@apply text-foreground;
+	}
 	.prose code {
-		@apply rounded bg-muted px-1.5 py-0.5 text-sm font-mono text-red;
+		@apply rounded-sm bg-muted px-1.5 py-0.5 text-[0.85em] font-mono text-gold;
 	}
-
 	.prose pre {
-		@apply my-6 overflow-x-auto rounded-lg border border-border bg-muted p-4;
+		@apply my-8 overflow-x-auto border border-border bg-muted/70 p-5;
 	}
-
 	.prose pre code {
 		@apply bg-transparent p-0 text-inherit;
 	}
-
 	.prose blockquote {
-		@apply border-l-2 border-comment pl-4 italic my-6 text-comment;
+		@apply border-l-2 border-orange pl-6 my-10 not-italic text-2xl leading-snug text-foreground [font-stretch:112%];
+	}
+	.prose blockquote p {
+		color: inherit;
+	}
+	.prose hr {
+		@apply my-14 border-border;
+	}
+	.prose ul > li::marker, .prose ol > li::marker {
+		color: rgb(var(--color-orange));
+	}
+	.prose img {
+		@apply my-10;
 	}
 </style>
 

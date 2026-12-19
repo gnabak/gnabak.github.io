@@ -2,7 +2,6 @@
 import { getCollection } from 'astro:content';
 import PageLayout from '@/layouts/PageLayout.astro';
 import BlogCard from '@/components/blog/BlogCard.astro';
-import Badge from '@/components/ui/Badge.astro';
 import { sortPostsByDate, filterDraftPosts } from '@/utils/sortPosts';
 import { getAllTags } from '@/utils/getAllTags';
 
@@ -13,25 +12,24 @@ const tagsWithCount = getAllTags(posts);
 ---
 
 <PageLayout
-	title="Posts"
-	description="Writing about web development, programming, and tools."
+	title="Writing"
+	description="Essays and notes on software, books, mountains and whatever I can't stop thinking about."
+	heading="Writing"
+	kicker={`${posts.length} ${posts.length === 1 ? 'essay' : 'essays'}`}
 >
-	<div class="mb-12 space-y-6">
-		<div class="space-y-3">
-			<h1 class="font-condensed text-6xl sm:text-8xl leading-[0.9]">Writing</h1>
-			<p class="font-mono text-sm text-comment">{posts.length} {posts.length === 1 ? 'post' : 'posts'}</p>
-		</div>
+	<p slot="intro" class="mt-6 max-w-xl text-lg text-foreground/75">
+		Notes on software, books, mountains and whatever I can't stop thinking about.
+	</p>
 
-		{tagsWithCount.length > 0 && (
-			<div class="flex flex-wrap gap-2">
-				{tagsWithCount.slice(0, 10).map((tag) => (
-					<Badge href={`/posts/tag/${tag.name.toLowerCase()}`}>
-						{tag.name} ({tag.count})
-					</Badge>
-				))}
-			</div>
-		)}
-	</div>
+	{tagsWithCount.length > 0 && (
+		<div class="mb-10 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs">
+			{tagsWithCount.slice(0, 12).map((tag) => (
+				<a href={`/posts/tag/${tag.name.toLowerCase()}`} class="text-orange hover:text-gold transition-colors">
+					{tag.name} <span class="text-comment">{tag.count}</span>
+				</a>
+			))}
+		</div>
+	)}
 
 	{posts.length > 0 ? (
 		<div class="border-t-2 border-orange">

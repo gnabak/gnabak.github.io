@@ -1,190 +1,142 @@
 ---
 import PageLayout from '@/layouts/PageLayout.astro';
+
+const experience = [
+	{ org: 'Amazon', role: 'Software Engineer II', when: 'Oct 2022 – Present' },
+	{ org: 'QuintoAndar', role: 'Software Engineer', when: 'Apr 2021 – Sep 2022' },
+	{ org: 'EasyAccess', role: 'Software Engineer Intern', when: 'Oct 2020 – Mar 2021' },
+];
+const toolbox = [
+	{ name: 'Java', desc: 'Primary language. Spring, high-throughput services.' },
+	{ name: 'Go', desc: 'Systems programming, CLI tools, microservices.' },
+	{ name: 'Python', desc: 'Scripting, data processing, automation.' },
+	{ name: 'TypeScript', desc: 'React, Node.js, full-stack when needed.' },
+	{ name: 'AWS', desc: 'Lambda, DynamoDB, SQS, SNS, ECS, CloudFormation.' },
+	{ name: 'Containers', desc: 'Docker, Kubernetes, CI/CD pipelines.' },
+	{ name: 'Architecture', desc: 'Event-driven, distributed, fault-tolerant.' },
+	{ name: 'Data', desc: 'SQL, NoSQL, Spark, Hadoop, streaming.' },
+];
+const languages = [
+	{ name: 'Portuguese', level: 'Native' },
+	{ name: 'English', level: 'Fluent' },
+	{ name: 'French', level: 'Basic' },
+];
+const elsewhere = [
+	{ href: '/file/Resume.pdf', label: 'Résumé (PDF)' },
+	{ href: 'https://github.com/gnabak', label: 'GitHub' },
+	{ href: 'https://linkedin.com/in/gustavo-seixas', label: 'LinkedIn' },
+	{ href: 'mailto:gustavo.nb.seixas@gmail.com', label: 'Email' },
+];
+const ext = (href: string) => href.startsWith('http') || href.endsWith('.pdf');
 ---
 
 <PageLayout
 	title="About"
-	description="Backend Software Engineer building scalable, low-latency systems."
+	description="Gustavo Seixas: software engineer in Vancouver, writing about software, books, mountains and whatever I can't stop thinking about."
+	heading="About"
+	kicker="Gustavo Seixas"
 >
-	<div class="mx-auto max-w-2xl font-mono text-sm leading-relaxed">
+	<p slot="intro" class="mt-8 max-w-2xl text-xl leading-relaxed text-foreground/85 sm:text-2xl">
+		Software engineer at <span class="text-gold">Amazon</span> in Vancouver, Canada. I build scalable,
+		low-latency systems by day and write here by habit.
+	</p>
 
-		<!-- Man page header -->
-		<div class="flex justify-between items-baseline border-b border-border pb-3 mb-8 text-comment text-xs">
-			<span>GNABAK(1)</span>
-			<span>User Manual</span>
-			<span>GNABAK(1)</span>
-		</div>
-
-		<div class="space-y-8">
-
-			<!-- NAME -->
-			<section data-animate style="--animate-delay: 0ms">
-				<h2 class="text-gold font-bold mb-2">NAME</h2>
-				<p class="pl-6">
-					<span class="text-green">gnabak</span> — backend software engineer
+	<div class="about border-t-2 border-orange">
+		<section data-animate>
+			<h2>Now</h2>
+			<div class="space-y-4 text-lg text-foreground/85 max-w-prose">
+				<p>
+					Five-plus years building backend systems in high-throughput environments. These days I work on
+					financial event processing and platform reliability.
 				</p>
-			</section>
-
-			<!-- SYNOPSIS -->
-			<section data-animate style="--animate-delay: 60ms">
-				<h2 class="text-gold font-bold mb-2">SYNOPSIS</h2>
-				<p class="pl-6">
-					<span class="text-green">gnabak</span>
-					<span class="text-lime">[--java]</span>
-					<span class="text-lime">[--go]</span>
-					<span class="text-lime">[--python]</span>
-					<span class="text-lime">[--aws]</span>
-					<span class="text-lime">[--distributed-systems]</span>
+				<p class="text-foreground/70">
+					I care about system architecture, reliability and efficiency: distributed systems, event-driven
+					architectures, cloud infrastructure and data processing at scale.
 				</p>
-			</section>
+			</div>
+		</section>
 
-			<!-- DESCRIPTION -->
-			<section data-animate style="--animate-delay: 120ms">
-				<h2 class="text-gold font-bold mb-2">DESCRIPTION</h2>
-				<div class="pl-6 space-y-3">
-					<p>
-						<span class="text-gold font-semibold">Gustavo Seixas</span> is a Backend Software Engineer with 5+ years
-						of experience building scalable, low-latency systems in high-throughput environments.
-					</p>
-					<p class="text-foreground/80">
-						Currently at <span class="text-orange font-semibold">Amazon</span> in Vancouver, Canada — working on
-						financial event processing and platform reliability. Passionate about system architecture,
-						reliability and efficiency.
-					</p>
-				</div>
-			</section>
+		<section data-animate>
+			<h2>Experience</h2>
+			<ul class="divide-y divide-border/70">
+				{experience.map(({ org, role, when }) => (
+					<li class="flex flex-col gap-1 py-4 first:pt-0 sm:flex-row sm:items-baseline sm:justify-between">
+						<span class="text-2xl font-bold [font-stretch:112%]">{org} <span class="text-base font-normal text-foreground/60">· {role}</span></span>
+						<span class="font-mono text-xs text-comment">{when}</span>
+					</li>
+				))}
+			</ul>
+		</section>
 
-			<!-- EXPERIENCE -->
-			<section data-animate style="--animate-delay: 180ms">
-				<h2 class="text-gold font-bold mb-2">EXPERIENCE</h2>
-				<div class="pl-6 space-y-4">
+		<section data-animate>
+			<h2>Education</h2>
+			<div class="space-y-3 max-w-prose">
+				<p class="text-2xl font-bold [font-stretch:112%]">Federal University of Itajubá</p>
+				<p class="font-mono text-xs text-comment">B.Sc. Computer Engineering · 2017–2022</p>
+				<ul class="space-y-2 pt-2 text-foreground/75">
+					<li><span class="text-orange">ELAP Scholar.</span> Canadian Government-funded program for Emerging Leaders in the Americas.</li>
+					<li><span class="text-orange">Honeywell Research Scholar</span> (2019–2020). IoT-to-web integration for industrial use.</li>
+				</ul>
+			</div>
+		</section>
+
+		<section data-animate>
+			<h2>Toolbox</h2>
+			<dl class="grid gap-x-10 gap-y-5 sm:grid-cols-2">
+				{toolbox.map(({ name, desc }) => (
 					<div>
-						<p>
-							<span class="text-green">Amazon</span>
-							<span class="text-comment">— Software Engineer II</span>
-						</p>
-						<p class="text-comment pl-6">Oct 2022 – Present</p>
+						<dt class="font-mono text-sm text-gold">{name}</dt>
+						<dd class="text-foreground/70">{desc}</dd>
 					</div>
-					<div>
-						<p>
-							<span class="text-green">QuintoAndar</span>
-							<span class="text-comment">— Software Engineer</span>
-						</p>
-						<p class="text-comment pl-6">Apr 2021 – Sep 2022</p>
-					</div>
-					<div>
-						<p>
-							<span class="text-green">EasyAccess</span>
-							<span class="text-comment">— Software Engineer Intern</span>
-						</p>
-						<p class="text-comment pl-6">Oct 2020 – Mar 2021</p>
-					</div>
-				</div>
-			</section>
+				))}
+			</dl>
+		</section>
 
-			<!-- EDUCATION -->
-			<section data-animate style="--animate-delay: 240ms">
-				<h2 class="text-gold font-bold mb-2">EDUCATION</h2>
-				<div class="pl-6 space-y-2">
-					<p>
-						<span class="text-green">Federal University of Itajuba</span>
-						<span class="text-comment">— B.Sc. Computer Engineering, 2017–2022</span>
-					</p>
-					<p class="pl-6 text-foreground/80">
-						- ELAP Scholar — Canadian Government-funded program for Emerging Leaders in Americas.
-					</p>
-					<p class="pl-6 text-foreground/80">
-						- Honeywell Research Scholar (2019–2020): IoT-to-web integration for industrial use.
-					</p>
-				</div>
-			</section>
+		<section data-animate>
+			<h2>Languages</h2>
+			<ul class="flex flex-wrap gap-x-10 gap-y-3">
+				{languages.map(({ name, level }) => (
+					<li class="text-xl [font-stretch:112%]">{name} <span class="font-mono text-xs text-comment">{level}</span></li>
+				))}
+			</ul>
+		</section>
 
-			<!-- OPTIONS (Skills) -->
-			<section data-animate style="--animate-delay: 300ms">
-				<h2 class="text-gold font-bold mb-2">OPTIONS</h2>
-				<div class="pl-6 space-y-1.5">
-					{[
-						{ flag: '--java', desc: 'Primary language. Spring, high-throughput services.' },
-						{ flag: '--go', desc: 'Systems programming, CLI tools, microservices.' },
-						{ flag: '--python', desc: 'Scripting, data processing, automation.' },
-						{ flag: '--typescript', desc: 'React, Node.js, full-stack when needed.' },
-						{ flag: '--aws', desc: 'Lambda, DynamoDB, SQS, SNS, ECS, CloudFormation.' },
-						{ flag: '--docker', desc: 'Containerization, Kubernetes, CI/CD pipelines.' },
-						{ flag: '--microservices', desc: 'Event-driven, distributed, fault-tolerant.' },
-						{ flag: '--data', desc: 'SQL, NoSQL, Spark, Hadoop, streaming.' },
-					].map(({ flag, desc }) => (
-						<p>
-							<span class="text-lime">{flag}</span>
-							<span class="text-foreground/80 pl-4">{desc}</span>
-						</p>
-					))}
-				</div>
-			</section>
-
-			<!-- ENVIRONMENT (Languages) -->
-			<section data-animate style="--animate-delay: 360ms">
-				<h2 class="text-gold font-bold mb-2">ENVIRONMENT</h2>
-				<div class="pl-6 space-y-1">
-					<p>
-						<span class="text-lime">LANG=pt_BR</span>
-						<span class="text-comment pl-4"># Native</span>
-					</p>
-					<p>
-						<span class="text-lime">LANG=en_US</span>
-						<span class="text-comment pl-4"># Fluent</span>
-					</p>
-					<p>
-						<span class="text-lime">LANG=fr_FR</span>
-						<span class="text-comment pl-4"># Basic</span>
-					</p>
-				</div>
-			</section>
-
-			<!-- INTERESTS -->
-			<section data-animate style="--animate-delay: 420ms">
-				<h2 class="text-gold font-bold mb-2">INTERESTS</h2>
-				<p class="pl-6 text-foreground/80">
-					Distributed systems, event-driven architectures, cloud infrastructure, microservices,
-					platform reliability, data processing at scale, IoT, and embedded systems.
-				</p>
-			</section>
-
-			<!-- FILES (Resume) -->
-			<section data-animate style="--animate-delay: 480ms">
-				<h2 class="text-gold font-bold mb-2">FILES</h2>
-				<div class="pl-6">
-					<a
-						href="/file/Resume.pdf"
-						target="_blank"
-						rel="noopener noreferrer"
-						class="inline-flex items-center gap-2 text-comment hover:text-green transition-colors"
-					>
-						<span class="text-green">$</span> cat ~/resume.pdf
-					</a>
-				</div>
-			</section>
-
-			<!-- SEE ALSO -->
-			<section data-animate style="--animate-delay: 540ms">
-				<h2 class="text-gold font-bold mb-2">SEE ALSO</h2>
-				<p class="pl-6">
-					<a href="https://github.com/gnabak" target="_blank" rel="noopener noreferrer"
-						class="text-green hover:underline">github(1)</a>,
-					<a href="https://linkedin.com/in/gustavo-seixas" target="_blank" rel="noopener noreferrer"
-						class="text-green hover:underline">linkedin(1)</a>,
-					<a href="mailto:gustavo.nb.seixas@gmail.com"
-						class="text-green hover:underline">email(5)</a>
-				</p>
-			</section>
-
-		</div>
-
-		<!-- Man page footer -->
-		<div class="flex justify-between items-baseline border-t border-border pt-3 mt-8 text-comment text-xs">
-			<span>gnabak 1.0</span>
-			<span>February 2026</span>
-			<span>GNABAK(1)</span>
-		</div>
-
+		<section data-animate>
+			<h2>Elsewhere</h2>
+			<ul class="flex flex-wrap gap-x-8 gap-y-3 font-mono text-sm">
+				{elsewhere.map(({ href, label }) => (
+					<li>
+						<a
+							href={href}
+							class="text-green underline decoration-orange/50 underline-offset-4 hover:text-gold hover:decoration-gold transition-colors"
+							{...(ext(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+						>{label}{ext(href) ? ' ↗' : ''}</a>
+					</li>
+				))}
+			</ul>
+		</section>
 	</div>
 </PageLayout>
+
+<style>
+	.about section {
+		display: grid;
+		gap: 1rem;
+		padding: 2.5rem 0;
+		border-bottom: 1px solid rgb(var(--color-border));
+	}
+	@media (min-width: 640px) {
+		.about section {
+			grid-template-columns: 180px minmax(0, 1fr);
+			gap: 2.5rem;
+		}
+	}
+	.about h2 {
+		font-family: 'JetBrains Mono', monospace;
+		font-size: 0.75rem;
+		text-transform: uppercase;
+		letter-spacing: 0.2em;
+		color: rgb(var(--color-orange));
+		padding-top: 0.4rem;
+	}
+</style>
