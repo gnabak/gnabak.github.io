@@ -353,7 +353,9 @@ const { latestHref = '/posts' } = Astro.props;
 			c.clearRect(0, 0, fig.width, fig.height);
 			c.setTransform(SS / st.cw, 0, 0, SS / st.ch, -fx0 * SS, -fy0 * SS);
 			c.translate(footX, footY);
-			c.scale(h, h);
+			// one row shorter than the drawn proportions: squash the height by exactly one cell
+			const ky = Math.max(0.5, (h * 0.74 - st.ch) / (h * 0.74));
+			c.scale(h, h * ky);
 			c.fillStyle = c.strokeStyle = '#000';
 			c.lineCap = 'round';
 			// legs, a little apart; the grid is fixed, so the cell between them always holds a character
@@ -395,7 +397,7 @@ const { latestHref = '/posts' } = Astro.props;
 			// the body's geometry (not from scanning), so the rippling cape can't move it, and the
 			// cape is kept out of that row so the head never widens
 			const hc = col - fx0;
-			const hr = Math.floor((footY - h * 0.74) / st.ch) - fy0 - 1;
+			const hr = Math.floor((footY - h * 0.74 * ky) / st.ch) - fy0 - 1;
 			if (hc >= 0 && hc < fw && hr >= 0 && hr < fh) {
 				for (let y = 0; y <= hr; y++)
 					for (let x = 0; x < fw; x++) cover[y * fw + x] = Math.min(cover[y * fw + x], 0.1);
@@ -403,6 +405,12 @@ const { latestHref = '/posts' } = Astro.props;
 				for (const dx of [-1, 1]) {
 					const i = hc + dx;
 					if (i >= 0 && i < fw) cover[hr * fw + i] = 0.1;
+				}
+				// the cell between the legs always holds a character, whatever the cape does
+				for (let y = 0; y < fh; y++) {
+					const yc = (fy0 + y + 0.5) * st.ch;
+					if (yc < footY && yc > footY - h * 0.36 * ky)
+						cover[y * fw + hc] = Math.min(cover[y * fw + hc], 0.1);
 				}
 			}
 		}
