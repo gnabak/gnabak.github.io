@@ -1,34 +1,37 @@
 ---
 import BaseLayout from './BaseLayout.astro';
+import SiteNav from '@/components/layout/SiteNav.astro';
+import SiteFooter from '@/components/layout/SiteFooter.astro';
+import DuneBand from '@/components/sections/DuneBand.astro';
 
 interface Props {
 	title: string;
 	description: string;
+	/** Big condensed heading shown over the dune band. */
+	heading?: string;
+	kicker?: string;
+	compact?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, heading, kicker, compact } = Astro.props;
 ---
 
 <BaseLayout title={title} description={description}>
-	<nav class="container mx-auto px-4 pt-6 pb-2">
-		<div class="mx-auto max-w-4xl">
-			<a href="/" class="inline-flex items-center gap-2 font-mono text-sm text-comment hover:text-green transition-colors">
-				<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" style="image-rendering: pixelated;">
-					<rect x="6" y="2" width="2" height="2"/>
-					<rect x="4" y="4" width="2" height="2"/>
-					<rect x="2" y="6" width="2" height="4"/>
-					<rect x="4" y="10" width="2" height="2"/>
-					<rect x="6" y="12" width="2" height="2"/>
-					<rect x="4" y="7" width="10" height="2"/>
-				</svg>
-				back
-			</a>
-		</div>
-	</nav>
+	<div class="relative">
+		<div class="absolute inset-x-0 top-0 z-20"><SiteNav /></div>
+		{heading ? (
+			<DuneBand title={heading} kicker={kicker} compact={compact}>
+				<slot name="intro" />
+			</DuneBand>
+		) : (
+			<div class="h-24"></div>
+		)}
+	</div>
 
-	<main class="container mx-auto px-4 py-12">
-		<div class="mx-auto max-w-4xl">
+	<main class="relative z-10 container mx-auto px-4 pb-16 sm:px-8">
+		<div class="mx-auto max-w-5xl">
 			<slot />
 		</div>
 	</main>
+	<SiteFooter />
 </BaseLayout>

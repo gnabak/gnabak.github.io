@@ -1,0 +1,29 @@
+---
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const links = [
+	{ href: '/posts', label: 'Writing' },
+	{ href: '/about', label: 'About' },
+	{ href: '/rss.xml', label: 'RSS' },
+];
+const active = (href: string) => path === href || path.startsWith(href + '/');
+---
+
+<nav class="site-nav relative z-10 container mx-auto px-4 py-6 font-mono text-sm sm:px-8">
+	<div class="mx-auto flex max-w-5xl items-center justify-between">
+	<a href="/" class="text-foreground hover:text-gold transition-colors">gnabak</a>
+	<ul class="flex gap-6 sm:gap-8">
+		{links.map(({ href, label }) => (
+			<li>
+				<a
+					href={href}
+					aria-current={active(href) ? 'page' : undefined}
+					class:list={[
+						'transition-colors hover:text-gold',
+						active(href) ? 'text-orange' : 'text-foreground/80',
+					]}
+				>{label}</a>
+			</li>
+		))}
+	</ul>
+	</div>
+</nav>

@@ -1,0 +1,28 @@
+---
+const year = new Date().getFullYear();
+const links = [
+	{ href: 'https://github.com/gnabak', label: 'GitHub', ext: true },
+	{ href: 'https://linkedin.com/in/gustavo-seixas', label: 'LinkedIn', ext: true },
+	{ href: 'mailto:gustavo.nb.seixas@gmail.com', label: 'Email', ext: false },
+	{ href: '/rss.xml', label: 'RSS', ext: false },
+];
+---
+
+<footer class="relative z-10 container mx-auto px-4 pb-14 pt-10 sm:px-8">
+	<div class="mx-auto max-w-5xl border-t border-border pt-8 flex flex-col gap-6 sm:flex-row-reverse sm:items-center sm:justify-between">
+		<p class="font-mono text-xs text-comment">© {year} gnabak</p>
+		<div class="space-y-3 font-mono text-xs text-comment sm:text-right">
+			<ul class="flex flex-wrap gap-5 sm:justify-end">
+				{links.map(({ href, label, ext }) => (
+					<li>
+						<a
+							href={href}
+							class="text-foreground/80 hover:text-gold transition-colors"
+							{...(ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+						>{label}{ext ? ' ↗' : ''}</a>
+					</li>
+				))}
+			</ul>
+		</div>
+	</div>
+</footer>

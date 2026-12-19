@@ -29,22 +29,18 @@ const posts = sortPostsByDate(taggedPosts);
 ---
 
 <PageLayout
-	title={`Posts tagged "${tag}"`}
-	description={`Blog posts tagged with ${tag}.`}
+	title={`Writing tagged "${tag}"`}
+	description={`Essays tagged with ${tag}.`}
+	heading={tag}
+	kicker={`Tag · ${posts.length} ${posts.length === 1 ? 'essay' : 'essays'}`}
+	compact
 >
-	<div class="mb-12 space-y-6">
-		<div class="font-mono text-sm space-y-1">
-			<p>
-				<span class="text-comment">$</span> <span class="text-foreground">grep -r "{tag}" ~/posts</span>
-			</p>
-			<p class="text-comment">&gt; {posts.length} {posts.length === 1 ? 'post' : 'posts'} found</p>
-		</div>
-	</div>
+	<a slot="intro" href="/posts" class="mt-6 inline-block font-mono text-sm text-green hover:text-gold transition-colors">← All writing</a>
 
 	{posts.length > 0 ? (
-		<div class="space-y-6">
-			{posts.map((post, index) => (
-				<BlogCard post={post} lineNumber={index + 1} />
+		<div class="border-t-2 border-orange">
+			{posts.map((post) => (
+				<BlogCard post={post} />
 			))}
 		</div>
 	) : (

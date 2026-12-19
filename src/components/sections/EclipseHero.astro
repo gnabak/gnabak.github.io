@@ -1,0 +1,347 @@
+---
+// EclipseHero — a live ASCII-character scene: a solar eclipse over a sea of
+// dunes, in umber and blood orange. As the visitor scrolls, the moon slides
+// off the sun and the light warms from eclipse dusk towards noon.
+interface Props {
+	latestHref?: string;
+}
+const { latestHref = '/posts' } = Astro.props;
+---
+
+<header class="eclipse-hero" id="eclipse-hero">
+	<canvas aria-hidden="true"></canvas>
+	<nav class="eclipse-nav" aria-label="Main">
+		<a href="/" class="eclipse-name">gnabak</a>
+		<span>
+			<a href="/posts">Writing</a>
+			<a href="/about">About</a>
+			<a href="/rss.xml">RSS</a>
+		</span>
+	</nav>
+	<div class="eclipse-head">
+		<h1 class="font-condensed">Engineer by day, writer by habit.</h1>
+		<div class="eclipse-side">
+			<p>Notes on software, books, mountains and whatever I can’t stop thinking about.</p>
+			<a href={latestHref}>Read the latest essay →</a>
+		</div>
+	</div>
+</header>
+
+<style>
+	.eclipse-hero {
+		position: relative;
+		height: min(100svh, 980px);
+		min-height: 600px;
+		overflow: hidden;
+		background: rgb(30 18 15);
+		color: rgb(var(--color-foreground));
+	}
+	.eclipse-hero canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		display: block;
+	}
+	.eclipse-nav {
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: 2;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 16px;
+		padding: 22px clamp(16px, 4vw, 56px);
+		font-family: 'JetBrains Mono', monospace;
+		font-size: 15px;
+	}
+	.eclipse-nav span {
+		display: flex;
+		gap: clamp(14px, 3vw, 32px);
+	}
+	.eclipse-nav a {
+		text-decoration: none;
+		padding: 12px 0;
+		transition: color 0.15s ease;
+	}
+	.eclipse-nav a:hover {
+		color: rgb(var(--color-green));
+	}
+	.eclipse-name {
+		font-weight: 500;
+	}
+	.eclipse-head {
+		position: absolute;
+		inset: auto 0 0;
+		z-index: 1;
+		padding: 0 clamp(16px, 4vw, 56px) clamp(28px, 4vw, 56px);
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: 24px;
+		flex-wrap: wrap;
+	}
+	.eclipse-head h1 {
+		margin: 0;
+		font-size: clamp(48px, 7.4vw, 124px);
+		line-height: 0.86;
+		max-width: 12ch;
+		color: rgb(var(--color-foreground));
+	}
+	.eclipse-side {
+		max-width: 32ch;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding: 16px 18px;
+		border-radius: 2px;
+		background: rgb(24 14 12 / 0.82);
+		font-size: 17px;
+		line-height: 1.5;
+	}
+	.eclipse-side p {
+		margin: 0;
+	}
+	.eclipse-side a {
+		font-family: 'JetBrains Mono', monospace;
+		font-size: 14px;
+		font-weight: 600;
+		text-underline-offset: 0.2em;
+		text-decoration: underline;
+	}
+	.eclipse-side a:hover {
+		color: rgb(var(--color-green));
+	}
+	.eclipse-hero a:focus-visible {
+		outline: 2px solid rgb(var(--color-green));
+		outline-offset: 4px;
+	}
+</style>
+
+<script>
+	type RGB = number[];
+	type Stops = [number, RGB][];
+	const N = 32;
+	const CH = ' .:~+ox08@';
+	const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+	const hash = (a: number, b: number) => {
+		const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+		return s - Math.floor(s);
+	};
+	const prof = (u: number) =>
+		u < 0.3 ? (1 - Math.cos((Math.PI * u) / 0.3)) / 2 : (1 + Math.cos((Math.PI * (u - 0.3)) / 0.7)) / 2;
+	function ramp(stops: Stops): RGB[] {
+		const out: RGB[] = [];
+		for (let i = 0; i < N; i++) {
+			const v = i / (N - 1);
+			let k = 0;
+			while (k < stops.length - 2 && v > stops[k + 1][0]) k++;
+			const [b0, c0] = stops[k];
+			const [b1, c1] = stops[k + 1];
+			const f = clamp((v - b0) / (b1 - b0), 0, 1);
+			out.push(c0.map((c, j) => c + (c1[j] - c) * f));
+		}
+		return out;
+	}
+	const lerp = (a: RGB, b: RGB, f: number) => a.map((v, j) => v + (b[j] - v) * f);
+	const rgb = (c: RGB) => 'rgb(' + c.map(Math.round).join(',') + ')';
+	// keyframes: eclipse dusk, sunrise, noon
+	function key3<T extends RGB[]>(k: T[], p: number): RGB[] {
+		return p < 0.5
+			? k[0].map((c, i) => lerp(c, k[1][i], p * 2))
+			: k[1].map((c, i) => lerp(c, k[2][i], (p - 0.5) * 2));
+	}
+	const BG: RGB[][] = [[[30, 18, 15]], [[44, 22, 17]], [[60, 27, 19]]];
+	const SEA = ([
+		[[0, [30, 18, 15]], [0.3, [74, 34, 28]], [0.6, [132, 49, 33]], [0.85, [181, 64, 39]], [1, [220, 105, 81]]],
+		[[0, [44, 22, 17]], [0.3, [95, 38, 26]], [0.6, [154, 52, 30]], [0.85, [196, 69, 39]], [1, [229, 115, 88]]],
+		[[0, [60, 27, 19]], [0.3, [113, 43, 26]], [0.6, [171, 57, 32]], [0.85, [206, 74, 42]], [1, [235, 123, 97]]],
+	] as Stops[]).map(ramp);
+	const SKY = ([
+		[[0, [30, 18, 15]], [0.3, [95, 36, 28]], [0.55, [169, 54, 33]], [0.75, [210, 79, 51]], [0.9, [239, 133, 111]], [1, [253, 175, 169]]],
+		[[0, [44, 22, 17]], [0.3, [113, 41, 28]], [0.55, [183, 59, 33]], [0.75, [218, 84, 51]], [0.9, [243, 139, 116]], [1, [255, 180, 174]]],
+		[[0, [60, 27, 19]], [0.3, [130, 46, 28]], [0.55, [196, 64, 35]], [0.75, [225, 89, 55]], [0.9, [245, 144, 121]], [1, [255, 185, 181]]],
+	] as Stops[]).map(ramp);
+	const DUNES = [
+		{ base: 0.56, A: 0.04, P: 0.32, ph: 0.1, haze: 0.7 },
+		{ base: 0.66, A: 0.07, P: 0.5, ph: 0.42, haze: 0.45 },
+		{ base: 0.8, A: 0.11, P: 0.78, ph: 0.73, haze: 0.2 },
+		{ base: 0.98, A: 0.16, P: 1.15, ph: 0.2, haze: 0 },
+	];
+
+	let stop: (() => void) | null = null;
+
+	function start() {
+		stop?.();
+		const sec = document.getElementById('eclipse-hero');
+		const canvas = sec?.querySelector('canvas');
+		const ctx = canvas?.getContext('2d');
+		if (!sec || !canvas || !ctx) return;
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+		const st = { t: 0, w: 0, h: 0, cw: 6, ch: 11, cols: 0, rows: 0, running: false, visible: true };
+		let p = 0;
+		let raf = 0;
+
+		function size() {
+			const dpr = Math.min(devicePixelRatio || 1, 2);
+			st.w = canvas!.clientWidth;
+			st.h = canvas!.clientHeight;
+			canvas!.width = Math.round(st.w * dpr);
+			canvas!.height = Math.round(st.h * dpr);
+			ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+			const fp = st.w < 600 ? 8.5 : 10;
+			ctx!.font = fp + 'px "JetBrains Mono", monospace';
+			ctx!.textBaseline = 'top';
+			st.cw = ctx!.measureText('M').width || fp * 0.6;
+			st.ch = fp * 1.12;
+			st.cols = Math.ceil(st.w / st.cw);
+			st.rows = Math.ceil(st.h / st.ch);
+		}
+		const ridge = (i: number, px: number, t: number) => {
+			const l = DUNES[i];
+			const v = (px / st.w + l.ph + t * 0.00003 * (i + 1)) / l.P;
+			return st.h * l.base - st.h * l.A * prof(v - Math.floor(v)) - st.h * 0.01 * Math.sin((px / st.w) * 8 + i * 2);
+		};
+		// a quieter patch behind the headline so it stays easy to read
+		const quiet = (px: number, py: number) =>
+			1 - 0.65 * clamp((0.5 - px / st.w) / 0.08, 0, 1) * clamp((py / st.h - 0.32) / 0.08, 0, 1);
+		// dunes with lit and shadowed faces, filled with a rippling dot matrix
+		function sand(x: number, y: number, t: number) {
+			const px = (x + 0.5) * st.cw;
+			const py = (y + 0.5) * st.ch;
+			for (let i = DUNES.length - 1; i >= 0; i--) {
+				const r = ridge(i, px, t);
+				if (py < r) continue;
+				const slope = (ridge(i, px + 4, t) - ridge(i, px - 4, t)) / 8;
+				const under = (py - r) / st.ch;
+				let shade = slope > 0 ? 0.6 + Math.min(1, slope * 3) * 0.3 : 0.07 + Math.max(0, 0.1 + slope * 0.6);
+				if (under < 1.2 && slope > -0.05) shade = 0.95;
+				shade -= Math.min(under / 60, 0.12);
+				const rip = 0.5 + 0.5 * Math.sin(under * 1.15 + x * 0.05 - t * 0.06 + Math.sin(x * 0.03 + i + t * 0.01) * 2);
+				const b = shade * (0.7 + 0.4 * rip);
+				return b + (0.3 - b) * DUNES[i].haze * 0.6;
+			}
+			return 0.22 + 0.1 * Math.sin(x * 0.08 - t * 0.04 + y);
+		}
+		function draw() {
+			const t = st.t;
+			const W = st.w;
+			const H = st.h;
+			const bg = key3(BG, p)[0];
+			const seaP = key3(SEA, p).map(rgb);
+			const skyP = key3(SKY, p).map(rgb);
+			sec!.style.background = rgb(bg);
+			ctx!.fillStyle = rgb(bg);
+			ctx!.fillRect(0, 0, W, H);
+			const R = Math.min(W * 0.13, H * 0.17);
+			const cx = W * 0.7;
+			const cy = H * 0.3;
+			const off = R * (0.045 + p * 2.2);
+			const mx = cx + off * 0.8;
+			const my = cy - off * 0.6;
+			const hz = Math.floor(st.rows * 0.5);
+			const B: number[][] = Array.from({ length: 2 * N + 1 }, () => []);
+			for (let y = 0; y < st.rows; y++)
+				for (let x = 0; x < st.cols; x++) {
+					const px = (x + 0.5) * st.cw;
+					const py = (y + 0.5) * st.ch;
+					let b: number;
+					let pal = 0;
+					if (y < hz) {
+						pal = 1;
+						const d = Math.hypot(px - cx, py - cy);
+						const ang = Math.atan2(py - cy, px - cx);
+						if (p < 0.6 && Math.hypot(px - mx, py - my) < R) continue;
+						const stream = 0.6 + 0.4 * Math.sin(ang * 7 + t * 0.02) * Math.sin(ang * 3 - t * 0.013);
+						b = 0.9 * Math.exp(-Math.max(0, d - R) / (R * 0.16)) * stream + 0.3 * Math.exp(-Math.max(0, d - R) / (R * 0.9));
+						if (d < R) b = 1;
+						b += (0.32 - p * 0.1) * Math.exp(-(hz - y) / (st.rows * 0.12)) + 0.08;
+						b += 0.9 * (1 - p) * Math.exp(-Math.hypot(px - (cx - R * 0.8), py - (cy + R * 0.6)) / (R * (0.28 + 0.04 * Math.sin(t * 0.08))));
+						b += (hash(x, y + Math.floor(t / 3)) - 0.5) * 0.06;
+						if (d >= R) b = Math.min(b, 0.8 - p * 0.12);
+						if (b < 0.16 && hash(x + Math.floor(t / 3), y) < 0.004) { B[2 * N].push(x, y); continue; }
+					} else {
+						const glit = Math.exp(-(((px - cx) / (R * (1.2 + p * 2))) ** 2)) * (0.3 + p * 0.45);
+						b = (sand(x, y, t) * (1 - glit * 0.4) + glit * 0.6 * (hash(x, y + Math.floor(t / 2)) < 0.5 ? 1 : 0.3)) * quiet(px, py);
+						if (b < 0.3 && hash(x + Math.floor(t / 2) * 7, y) < 0.006) { B[2 * N].push(x, y); continue; }
+					}
+					if (b <= 0.04) continue;
+					B[pal * N + Math.round(clamp(b, 0, 1) * (N - 1))].push(x, y);
+				}
+			// the moon, darker than the dusk sky, fading as it leaves the sun
+			ctx!.save();
+			ctx!.beginPath();
+			ctx!.rect(0, 0, W, hz * st.ch);
+			ctx!.clip();
+			ctx!.fillStyle = rgb(lerp(bg, [8, 2, 1], 0.7 * (1 - p * 0.6)));
+			ctx!.globalAlpha = 1 - clamp((p - 0.25) / 0.45, 0, 1);
+			ctx!.beginPath();
+			ctx!.arc(mx, my, R, 0, Math.PI * 2);
+			ctx!.fill();
+			ctx!.restore();
+			for (let i = 0; i <= 2 * N; i++) {
+				const a = B[i];
+				if (!a.length) continue;
+				const speck = i === 2 * N;
+				const v = (i % N) / (N - 1);
+				ctx!.fillStyle = speck ? '#d9744f' : (i < N ? seaP : skyP)[i % N];
+				const c = speck ? '.' : CH[clamp(Math.round(v * (CH.length - 1)), 1, CH.length - 1)];
+				for (let j = 0; j < a.length; j += 2) ctx!.fillText(c, a[j] * st.cw, a[j + 1] * st.ch);
+			}
+		}
+		let last = 0;
+		function loop(now: number) {
+			if (!st.running) return;
+			if (now - last > 55) {
+				last = now;
+				st.t++;
+				draw();
+			}
+			raf = requestAnimationFrame(loop);
+		}
+		function update() {
+			const want = st.visible && !reduce.matches && !document.hidden;
+			if (want && !st.running) {
+				st.running = true;
+				raf = requestAnimationFrame(loop);
+			}
+			if (!want) {
+				st.running = false;
+				cancelAnimationFrame(raf);
+			}
+		}
+		function onScroll() {
+			const r = sec!.getBoundingClientRect();
+			const np = clamp((-r.top / r.height) * 1.5, 0, 1);
+			if (np !== p) {
+				p = np;
+				if (!st.running) draw();
+			}
+		}
+		const onReduce = () => { update(); draw(); };
+		const heroResize = new ResizeObserver(() => { size(); draw(); });
+		heroResize.observe(canvas);
+		const heroSeen = new IntersectionObserver((es) => { st.visible = es[0].isIntersecting; update(); });
+		heroSeen.observe(canvas);
+		reduce.addEventListener('change', onReduce);
+		document.addEventListener('visibilitychange', update);
+		addEventListener('scroll', onScroll, { passive: true });
+		size();
+		onScroll();
+		draw();
+
+		stop = () => {
+			st.running = false;
+			cancelAnimationFrame(raf);
+			heroResize.disconnect();
+			heroSeen.disconnect();
+			reduce.removeEventListener('change', onReduce);
+			document.removeEventListener('visibilitychange', update);
+			removeEventListener('scroll', onScroll);
+			stop = null;
+		};
+	}
+
+	document.addEventListener('astro:page-load', start);
+	document.addEventListener('astro:before-swap', () => stop?.());
+</script>

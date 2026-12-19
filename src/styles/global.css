@@ -4,6 +4,7 @@
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
 @import '@fontsource/space-grotesk/700.css';
+@import '@fontsource-variable/archivo/wdth.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
 @import '@fontsource/jetbrains-mono/700.css';
@@ -12,20 +13,19 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Theme color tokens — summer terminal palette */
-/* Default: dark (warm summer night) */
+/* Theme colour tokens: umber and blood orange, from the eclipse hero */
 :root {
-	--color-background: 15 15 22;       /* warm navy */
-	--color-foreground: 225 218 200;    /* warm cream */
-	--color-muted: 25 25 35;            /* deep twilight */
-	--color-border: 50 50 60;           /* dusky edge */
-	--color-green: 85 220 120;          /* meadow green — links */
-	--color-orange: 255 165 55;         /* sunset amber — tags */
-	--color-lime: 95 195 245;           /* summer sky — metadata */
-	--color-gold: 240 195 75;           /* golden hour — headings */
-	--color-red: 255 110 100;           /* coral hibiscus — errors */
-	--color-comment: 120 155 100;       /* sage grass — comments */
-	--color-primary: 240 195 75;
+	--color-background: 30 18 15;       /* umber night, the hero's first frame */
+	--color-foreground: 243 228 212;    /* warm cream */
+	--color-muted: 46 28 22;            /* deeper umber */
+	--color-border: 78 46 36;           /* burnt edge */
+	--color-green: 236 142 108;         /* peach: links */
+	--color-orange: 214 84 52;          /* blood orange: accents */
+	--color-lime: 200 156 136;          /* dusty rose: metadata */
+	--color-gold: 240 186 152;          /* pale peach: headings */
+	--color-red: 226 104 82;            /* ember: code */
+	--color-comment: 172 132 116;       /* sand shadow: secondary text */
+	--color-primary: 214 84 52;
 }
 
 
@@ -38,18 +38,6 @@
 		@apply bg-background text-foreground transition-colors duration-200;
 	}
 
-	/* Dark mode (default): subtle scanline texture */
-	body {
-		background-image: repeating-linear-gradient(
-			0deg,
-			rgb(var(--color-foreground) / 0.015) 0px,
-			rgb(var(--color-foreground) / 0.015) 1px,
-			transparent 1px,
-			transparent 3px
-		);
-		background-size: 100% 3px;
-	}
-
 	/* Light mode: subtle dot grid texture */
 	@media (prefers-color-scheme: light) {
 		body {
@@ -59,11 +47,21 @@
 	}
 
 	::selection {
-		background-color: rgb(var(--color-gold) / 0.25);
+		background-color: rgb(var(--color-orange) / 0.4);
+		color: rgb(var(--color-foreground));
 	}
 }
 
 @layer components {
+	/* Condensed capitals for big headlines (Archivo at its narrowest width) */
+	.font-condensed {
+		font-family: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+		font-stretch: 62%;
+		font-weight: 900;
+		text-transform: uppercase;
+		letter-spacing: -0.005em;
+	}
+
 	.focus-visible-ring {
 		@apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background;
 	}
@@ -99,34 +97,6 @@
 	}
 
 	/* Typing animation */
-	.typing-line {
-		display: inline-block;
-		overflow: hidden;
-		white-space: nowrap;
-		border-right: 2px solid rgb(var(--color-green));
-		width: 0;
-		animation: typing 2.5s steps(40, end) 1s forwards, blink-caret 0.7s step-end 1s 5;
-	}
-
-	@keyframes typing {
-		from { width: 0; }
-		to { width: 100%; }
-	}
-
-	@keyframes blink-caret {
-		0%, 100% { border-color: rgb(var(--color-green)); }
-		50% { border-color: transparent; }
-	}
-
-	/* ─── Text scramble target ─────────────────────────────────────── */
-	/* The JS scramble replaces the CSS typing animation on this element */
-	.scramble-line {
-		color: rgb(var(--color-green));
-		border-right: 2px solid rgb(var(--color-green));
-		animation: blink-caret 0.7s step-end infinite;
-		white-space: nowrap;
-	}
-
 	/* ─── Scroll-reveal entrance animations ────────────────────────── */
 	[data-animate] {
 		opacity: 0;
@@ -141,87 +111,6 @@
 		transform: none;
 	}
 
-	/* ─── CRT vignette overlay ──────────────────────────────────────── */
-	/* Only in dark mode (default, no data-theme="light") */
-	:root:not([data-theme="light"]) body::after {
-		content: '';
-		position: fixed;
-		inset: 0;
-		pointer-events: none;
-		z-index: 9998;
-		background: radial-gradient(
-			ellipse at 50% 40%,
-			transparent 52%,
-			rgb(0 0 0 / 0.32) 100%
-		);
-	}
-
-	/* ─── ASCII banner glitch effect ───────────────────────────────── */
-	.ascii-glitch {
-		position: relative;
-	}
-	.ascii-glitch::before,
-	.ascii-glitch::after {
-		content: attr(data-text);
-		position: absolute;
-		inset: 0;
-		overflow: hidden;
-		white-space: pre;
-		font: inherit;
-		pointer-events: none;
-		opacity: 0;
-	}
-	/* Red channel: clips top band, shifts left */
-	.ascii-glitch::before {
-		color: rgb(255 80 80 / 0.75);
-		mix-blend-mode: screen;
-		animation: glitch-clip-top 0.18s steps(2, end) both;
-		animation-play-state: paused;
-	}
-	/* Cyan channel: clips bottom band, shifts right */
-	.ascii-glitch::after {
-		color: rgb(80 220 255 / 0.75);
-		mix-blend-mode: screen;
-		animation: glitch-clip-bottom 0.18s steps(2, end) both;
-		animation-play-state: paused;
-	}
-	/* When .glitching is toggled by JS, play both animations */
-	.ascii-glitch.glitching::before,
-	.ascii-glitch.glitching::after {
-		opacity: 1;
-		animation-play-state: running;
-	}
-	/* Subtle click pulse — brightness flare like a CRT tap */
-	.ascii-glitch.clicked {
-		animation: ascii-click-pulse 0.28s ease-out;
-	}
-	@keyframes ascii-click-pulse {
-		0%   { filter: brightness(1);   opacity: 1; }
-		20%  { filter: brightness(1.6); opacity: 0.85; }
-		60%  { filter: brightness(1.2); opacity: 1; }
-		100% { filter: brightness(1);   opacity: 1; }
-	}
-
-	@keyframes glitch-clip-top {
-		0%   { clip-path: inset(0 0 72% 0); transform: translate(-5px, 0); }
-		33%  { clip-path: inset(10% 0 60% 0); transform: translate(4px, 0); }
-		66%  { clip-path: inset(5% 0 80% 0); transform: translate(-3px, 0); }
-		100% { clip-path: inset(0 0 72% 0); transform: translate(0, 0); opacity: 0; }
-	}
-
-	@keyframes glitch-clip-bottom {
-		0%   { clip-path: inset(65% 0 0 0); transform: translate(5px, 0); }
-		33%  { clip-path: inset(75% 0 0 0); transform: translate(-4px, 0); }
-		66%  { clip-path: inset(60% 0 5% 0); transform: translate(3px, 0); }
-		100% { clip-path: inset(65% 0 0 0); transform: translate(0, 0); opacity: 0; }
-	}
-
-	/* ─── Active nav cursor ─────────────────────────────────────── */
-	.nav-cursor {
-		display: inline-block;
-		animation: blink 1s step-end infinite;
-	}
-
 	/* ─── Reading progress bar ──────────────────────────────────── */
 	#reading-progress {
 		position: fixed;
@@ -229,7 +118,7 @@
 		left: 0;
 		width: 0%;
 		height: 2px;
-		background: rgb(var(--color-gold));
+		background: rgb(var(--color-orange));
 		z-index: 9999;
 		pointer-events: none;
 		transition: width 0.05s linear;
