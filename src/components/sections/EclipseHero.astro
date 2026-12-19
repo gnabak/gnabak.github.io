@@ -290,7 +290,7 @@ const { latestHref = '/posts' } = Astro.props;
 			}
 			details(t, rgb(lerp(bg, [6, 2, 1], 0.75)), hz * st.ch);
 		}
-		// tiny silhouettes for scale: a caravan on a dune ridge, ships hovering over the far horizon
+		// tiny silhouettes for scale: stillsuited walkers on a dune ridge, ornithopters over the far horizon
 		function details(t: number, ink: string, horizon: number) {
 			const W = st.w;
 			const H = st.h;
@@ -299,86 +299,149 @@ const { latestHref = '/posts' } = Astro.props;
 			c.fillStyle = ink;
 			c.strokeStyle = ink;
 			c.lineCap = 'round';
+			c.lineJoin = 'round';
 			// backlit by the eclipse: a soft warm rim around every silhouette
-			c.shadowColor = 'rgba(226, 104, 72, 0.85)';
-			c.shadowBlur = 7;
-			// walkers: a slow line of figures crossing the middle dune
-			const hgt = clamp(H * 0.019, 9, 17);
+			c.shadowColor = 'rgba(226, 104, 72, 0.8)';
+			c.shadowBlur = 6;
+
+			const hgt = clamp(H * 0.024, 12, 22);
 			const span = 0.16;
 			for (let k = 0; k < 4; k++) {
-				const u = ((t * 0.00018 + 0.05 + k * 0.0065) % span) / span; // 0..1 along the walk
-				const fx = W * (0.68 - u * span);
+				const u = ((t * 0.00018 + 0.05 + k * 0.011) % span) / span;
 				const fade = clamp(u / 0.08, 0, 1) * clamp((1 - u) / 0.08, 0, 1);
 				if (fade <= 0) continue;
-				const fy = ridge(1, fx, t);
-				const h = hgt * (k === 0 ? 1.05 : k === 3 ? 0.8 : 1);
-				const step = Math.sin(t * 0.35 + k * 1.7);
+				const fx = W * (0.68 - u * span);
+				const h = hgt * (k === 3 ? 0.88 : 1);
 				c.globalAlpha = fade;
-				c.lineWidth = Math.max(1, h * 0.13);
-				// legs
+				walker(fx, ridge(1, fx, t), h, -1, t * 0.16 + k * 1.9, k === 0);
+			}
+
+			// a parked ornithopter far out on the flat, and two in flight
+			c.globalAlpha = 0.9;
+			orni(W * 0.11, horizon - 1, clamp(W * 0.03, 22, 44), 1, 0, true);
+			const fly = (speed: number, off: number, x0: number, x1: number, alt: number, L: number, ph: number) => {
+				const u = (t * speed + off) % 1;
+				c.globalAlpha = clamp(u / 0.1, 0, 1) * clamp((1 - u) / 0.1, 0, 1);
+				const y = horizon - H * alt + Math.sin(t * 0.03 + ph) * H * 0.006;
+				orni(W * (x0 + (x1 - x0) * u), y, L, 1, t * 1.1 + ph, false);
+			};
+			fly(0.0005, 0.45, 0.0, 0.42, 0.13, clamp(W * 0.05, 34, 72), 0);
+			fly(0.00035, 0.1, 0.04, 0.36, 0.07, clamp(W * 0.028, 20, 40), 2);
+			c.restore();
+		}
+		// a figure in a stillsuit with a pack, mid-stride; dir -1 walks left
+		function walker(x: number, ground: number, h: number, dir: number, ph: number, staff: boolean) {
+			const c = ctx!;
+			const P = (px: number, py: number): [number, number] => [x + dir * px * h, py];
+			const hipY = ground - h * 0.5 + Math.cos(ph * 2) * h * 0.015;
+			const hip = P(0, hipY);
+			const leg = (phase: number) => {
+				const th = 0.48 * Math.sin(phase);
+				const bend = 0.7 * Math.max(0, Math.sin(phase + 1.7));
+				const kx = Math.sin(th) * 0.26;
+				const ky = hipY + Math.cos(th) * 0.26 * h;
+				const fxp = kx + Math.sin(th - bend) * 0.26;
+				const fy = Math.min(ground, ky + Math.cos(th - bend) * 0.26 * h);
 				c.beginPath();
-				c.moveTo(fx, fy - h * 0.42);
-				c.lineTo(fx + step * h * 0.16, fy);
-				c.moveTo(fx, fy - h * 0.42);
-				c.lineTo(fx - step * h * 0.16, fy);
+				c.moveTo(...hip);
+				c.lineTo(...P(kx, ky));
+				c.lineTo(...P(fxp, fy));
+				c.lineTo(...P(fxp + 0.07, fy));
 				c.stroke();
-				// cloak, leaning into the walk
+			};
+			const arm = (phase: number) => {
+				const a = -0.4 * Math.sin(phase);
+				const sx = 0.075;
+				const sy = hipY - h * 0.27;
+				const ex = sx + Math.sin(a) * 0.15;
+				const ey = sy + Math.cos(a) * 0.15 * h;
 				c.beginPath();
-				c.moveTo(fx - h * 0.04, fy - h * 0.86);
-				c.lineTo(fx - h * 0.2, fy - h * 0.3);
-				c.lineTo(fx + h * 0.14, fy - h * 0.3);
+				c.moveTo(...P(sx, sy));
+				c.lineTo(...P(ex, ey));
+				c.lineTo(...P(ex + Math.sin(a + 0.5) * 0.14, ey + Math.cos(a + 0.5) * 0.14 * h));
+				c.stroke();
+			};
+			c.lineWidth = Math.max(1, h * 0.085);
+			leg(ph + Math.PI);
+			arm(ph);
+			leg(ph);
+			// torso leaning into the walk
+			c.lineWidth = Math.max(1.4, h * 0.15);
+			c.beginPath();
+			c.moveTo(...hip);
+			c.lineTo(...P(0.07, hipY - h * 0.3));
+			c.stroke();
+			// pack
+			c.beginPath();
+			c.ellipse(...P(-0.07, hipY - h * 0.2), h * 0.075, h * 0.13, dir * 0.2, 0, Math.PI * 2);
+			c.fill();
+			// hooded head
+			c.beginPath();
+			c.ellipse(...P(0.1, hipY - h * 0.4), h * 0.06, h * 0.07, dir * 0.3, 0, Math.PI * 2);
+			c.fill();
+			c.lineWidth = Math.max(1, h * 0.065);
+			arm(ph + Math.PI);
+			if (staff) {
+				c.lineWidth = Math.max(0.8, h * 0.035);
+				const hx = 0.075 + Math.sin(0.4 * Math.sin(ph)) * 0.15 + 0.06;
+				c.beginPath();
+				c.moveTo(...P(hx + 0.04, hipY - h * 0.45));
+				c.lineTo(...P(hx - 0.06, ground));
+				c.stroke();
+			}
+		}
+		// an ornithopter in side view: long fuselage, angled nose, two pairs of dragonfly wings
+		function orni(x: number, y: number, L: number, dir: number, flap: number, parked: boolean) {
+			const c = ctx!;
+			c.save();
+			c.translate(x, y - (parked ? L * 0.17 : 0));
+			c.scale(dir * L, L);
+			const px = 1 / L;
+			// angular cockpit block up front, long tapering tail
+			const body: [number, number][] = [
+				[0.5, 0.02], [0.47, -0.06], [0.4, -0.11], [0.28, -0.125], [0.1, -0.12], [-0.15, -0.1],
+				[-0.45, -0.06], [-0.55, -0.045], [-0.55, -0.015], [-0.3, 0.0], [0.05, 0.05], [0.32, 0.065],
+				[0.44, 0.055],
+			];
+			c.beginPath();
+			body.forEach(([bx, by], i) => (i ? c.lineTo(bx, by) : c.moveTo(bx, by)));
+			c.closePath();
+			c.fill();
+			c.fillRect(-0.2, -0.165, 0.34, 0.06); // wing housing
+			const wing = (rx: number, a: number) => {
+				const dx = -Math.cos(a);
+				const dy = -Math.sin(a);
+				const nx = -dy;
+				const ny = dx;
+				const len = 0.72;
+				c.beginPath();
+				c.moveTo(rx + nx * 0.035, -0.15 + ny * 0.035);
+				c.lineTo(rx + dx * len + nx * 0.028, -0.15 + dy * len + ny * 0.028);
+				c.lineTo(rx + dx * (len + 0.05), -0.15 + dy * (len + 0.05) + ny * 0.005);
+				c.lineTo(rx + dx * len - nx * 0.02, -0.15 + dy * len - ny * 0.02);
+				c.lineTo(rx - nx * 0.025, -0.15 - ny * 0.025);
 				c.closePath();
 				c.fill();
-				// head
-				c.beginPath();
-				c.arc(fx - h * 0.05, fy - h * 0.9, h * 0.11, 0, Math.PI * 2);
-				c.fill();
-				// the lead walker carries a staff
-				if (k === 0) {
-					c.lineWidth = Math.max(0.8, h * 0.07);
-					c.beginPath();
-					c.moveTo(fx - h * 0.22, fy - h * 1.05);
-					c.lineTo(fx - h * 0.3, fy);
-					c.stroke();
+			};
+			if (parked) {
+				wing(0.1, 0.16);
+				wing(-0.08, 0.08);
+			} else {
+				const base = c.globalAlpha;
+				for (const [i, rx] of [0.1, -0.08].entries()) {
+					const ph = flap + i * 1.4;
+					c.globalAlpha = base * 0.35; // motion blur ghost
+					wing(rx, 0.1 + 0.3 * Math.sin(ph - 0.6));
+					c.globalAlpha = base;
+					wing(rx, 0.1 + 0.3 * Math.sin(ph));
 				}
 			}
-			// ships: distant monoliths hovering over the left horizon
-			c.globalAlpha = 0.92;
-			const ships = [
-				{ x: 0.08, y: 0.035, w: 0.007, h: 0.08 },
-				{ x: 0.17, y: 0.022, w: 0.0045, h: 0.048 },
-				{ x: 0.245, y: 0.014, w: 0.003, h: 0.03 },
-			];
-			for (const [i, sh] of ships.entries()) {
-				const bob = Math.sin(t * 0.01 + i * 2) * H * 0.003;
-				const w = Math.max(2, W * sh.w);
-				const hh = H * sh.h;
-				const x = W * sh.x;
-				const bottom = horizon - H * sh.y + bob;
-				c.beginPath();
-				c.moveTo(x - w / 2, bottom);
-				c.lineTo(x - w / 2, bottom - hh * 0.92);
-				c.lineTo(x, bottom - hh);
-				c.lineTo(x + w / 2, bottom - hh * 0.92);
-				c.lineTo(x + w / 2, bottom);
-				c.closePath();
-				c.fill();
-			}
-			// an ornithopter drifting across, wings flickering
-			const ou = (t * 0.0006 + 0.4) % 1;
-			const ox = W * (0.02 + ou * 0.34);
-			const oy = horizon - H * (0.07 + 0.012 * Math.sin(t * 0.02));
-			const os = clamp(W * 0.006, 4, 8);
-			c.globalAlpha = clamp(ou / 0.1, 0, 1) * clamp((1 - ou) / 0.1, 0, 1);
+			// landing gear
+			c.lineWidth = 1.2 * px;
+			const legLen = parked ? 0.1 : 0.05;
 			c.beginPath();
-			c.ellipse(ox, oy, os, os * 0.32, 0, 0, Math.PI * 2);
-			c.fill();
-			const flap = Math.sin(t * 1.3) * os * 0.5;
-			c.lineWidth = 1;
-			c.beginPath();
-			c.moveTo(ox - os * 1.6, oy - os * 0.2 - flap);
-			c.lineTo(ox + os * 0.2, oy - os * 0.1);
-			c.lineTo(ox + os * 1.8, oy - os * 0.2 - flap);
+			c.moveTo(0.22, 0.06); c.lineTo(0.27, 0.06 + legLen); c.lineTo(0.33, 0.06 + legLen);
+			c.moveTo(-0.12, 0.03); c.lineTo(-0.17, 0.03 + legLen); c.lineTo(-0.09, 0.03 + legLen);
 			c.stroke();
 			c.restore();
 		}
