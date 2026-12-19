@@ -353,17 +353,20 @@ const { latestHref = '/posts' } = Astro.props;
 			c.clearRect(0, 0, fig.width, fig.height);
 			c.setTransform(SS / st.cw, 0, 0, SS / st.ch, -fx0 * SS, -fy0 * SS);
 			c.translate(footX, footY);
-			// one row shorter than the drawn proportions: squash the height by exactly one cell
-			const ky = Math.max(0.5, (h * 0.74 - st.ch) / (h * 0.74));
-			c.scale(h, h * ky);
+			c.scale(h, h);
 			c.fillStyle = c.strokeStyle = '#000';
 			c.lineCap = 'round';
+			// legs exactly two rows tall: the foot row and the one above it. The body and cape keep
+			// their size and sit lower by however much the legs lost
+			const bb = (st.ch * 1.3) / h;
+			const sy = 0.4 - bb;
 			// legs, a little apart; the grid is fixed, so the cell between them always holds a character
 			c.lineWidth = 0.075;
 			c.beginPath();
-			c.moveTo(-0.09, 0); c.lineTo(-0.04, -0.44);
-			c.moveTo(0.07, 0); c.lineTo(0.03, -0.44);
+			c.moveTo(-0.09, 0); c.lineTo(-0.05, -bb);
+			c.moveTo(0.07, 0); c.lineTo(0.04, -bb);
 			c.stroke();
+			c.translate(0, sy);
 			// body and hood
 			c.beginPath();
 			c.moveTo(-0.12, -0.74); c.lineTo(0.1, -0.76); c.lineTo(0.09, -0.4); c.lineTo(-0.09, -0.4);
@@ -397,7 +400,7 @@ const { latestHref = '/posts' } = Astro.props;
 			// the body's geometry (not from scanning), so the rippling cape can't move it, and the
 			// cape is kept out of that row so the head never widens
 			const hc = col - fx0;
-			const hr = Math.floor((footY - h * 0.74 * ky) / st.ch) - fy0 - 1;
+			const hr = Math.floor((footY - h * (0.74 - sy)) / st.ch) - fy0 - 1;
 			if (hc >= 0 && hc < fw && hr >= 0 && hr < fh) {
 				for (let y = 0; y <= hr; y++)
 					for (let x = 0; x < fw; x++) cover[y * fw + x] = Math.min(cover[y * fw + x], 0.1);
@@ -409,7 +412,7 @@ const { latestHref = '/posts' } = Astro.props;
 				// the cell between the legs always holds a character, whatever the cape does
 				for (let y = 0; y < fh; y++) {
 					const yc = (fy0 + y + 0.5) * st.ch;
-					if (yc < footY && yc > footY - h * 0.36 * ky)
+					if (yc < footY && yc > footY - h * bb)
 						cover[y * fw + hc] = Math.min(cover[y * fw + hc], 0.1);
 				}
 			}
