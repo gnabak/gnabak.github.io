@@ -27,7 +27,7 @@ const readingTime = getReadingTime(post.body);
 	<div id="reading-progress" aria-hidden="true"></div>
 	<div class="relative">
 		<div class="absolute inset-x-0 top-0 z-20"><SiteNav /></div>
-		<DuneBand title={title} kicker="Essay" compact>
+		<DuneBand title={title} kicker="Essay" compact narrow>
 			<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-xs text-comment">
 				<time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
 				<span>{readingTime} min read</span>
@@ -39,13 +39,13 @@ const readingTime = getReadingTime(post.body);
 					</span>
 				)}
 			</div>
-			{description && <p class="mt-6 max-w-2xl text-lg text-foreground/75">{description}</p>}
+			{description && <p class="mt-6 text-xl leading-relaxed text-foreground/75">{description}</p>}
 		</DuneBand>
 	</div>
 
 	<main class="relative z-10 container mx-auto px-4 pb-16 sm:px-8">
-		<div class="mx-auto max-w-5xl">
-			<article class="prose prose-lg mx-auto max-w-[68ch] lg:mx-0 lg:ml-[calc(180px+2.5rem)]">
+		<div class="mx-auto max-w-3xl">
+			<article class="prose prose-lg max-w-none">
 				{image && (
 					<figure class="post-cover not-prose mb-12">
 						<img src={image} alt={imageAlt ?? ''} />
