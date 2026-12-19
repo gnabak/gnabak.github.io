@@ -340,11 +340,11 @@ const { latestHref = '/posts' } = Astro.props;
 			const footX = (col + 0.5) * st.cw;
 			const footY = Math.round(ridge(2, footX, t) / st.ch) * st.ch + st.ch * 0.3;
 			// a pocket of blown sand catching the light behind the figure, so it stands out
-			halo = { x: footX + h * 0.3, y: footY - h * 0.55, rx: h * 1.05, ry: h * 0.75 };
+			halo = { x: footX + h * 0.42, y: footY - h * 0.55, rx: h * 1.2, ry: h * 0.78 };
 			const SS = 4; // samples per cell side
 			fx0 = Math.floor((footX - h * 0.35) / st.cw);
 			fy0 = Math.floor((footY - h * 1.05) / st.ch);
-			fw = Math.ceil((h * 1.45) / st.cw);
+			fw = Math.ceil((h * 1.65) / st.cw);
 			fh = Math.ceil((h * 1.1) / st.ch) + 1;
 			fig.width = fw * SS;
 			fig.height = fh * SS;
@@ -375,14 +375,14 @@ const { latestHref = '/posts' } = Astro.props;
 			c.moveTo(-0.11, -0.72); c.lineTo(-0.16, -0.5);
 			c.stroke();
 			// cape streaming to the right, rippling
-			const w = (k: number) => 0.045 * Math.sin(t * 0.22 + k);
+			const w = (k: number) => 0.055 * Math.sin(t * 0.22 + k);
 			c.beginPath();
-			c.moveTo(0.0, -0.82);
-			c.quadraticCurveTo(0.3, -0.74 + w(0), 0.55, -0.62 + w(1));
-			c.quadraticCurveTo(0.72, -0.56 + w(2), 0.92, -0.58 + w(2.6));
-			c.quadraticCurveTo(0.74, -0.47 + w(3), 0.48, -0.44 + w(4));
-			c.quadraticCurveTo(0.6, -0.36 + w(4.5), 0.64, -0.3 + w(5));
-			c.quadraticCurveTo(0.4, -0.27 + w(5.5), 0.08, -0.36);
+			c.moveTo(0.0, -0.84);
+			c.quadraticCurveTo(0.38, -0.78 + w(0), 0.7, -0.66 + w(1));
+			c.quadraticCurveTo(0.92, -0.6 + w(2), 1.18, -0.62 + w(2.6));
+			c.quadraticCurveTo(0.96, -0.48 + w(3), 0.62, -0.44 + w(4));
+			c.quadraticCurveTo(0.78, -0.34 + w(4.5), 0.84, -0.24 + w(5));
+			c.quadraticCurveTo(0.5, -0.2 + w(5.5), 0.08, -0.32);
 			c.closePath();
 			c.fill();
 			const img = c.getImageData(0, 0, fig.width, fig.height).data;
