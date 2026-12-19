@@ -288,6 +288,99 @@ const { latestHref = '/posts' } = Astro.props;
 				const c = speck ? '.' : CH[clamp(Math.round(v * (CH.length - 1)), 1, CH.length - 1)];
 				for (let j = 0; j < a.length; j += 2) ctx!.fillText(c, a[j] * st.cw, a[j + 1] * st.ch);
 			}
+			details(t, rgb(lerp(bg, [6, 2, 1], 0.75)), hz * st.ch);
+		}
+		// tiny silhouettes for scale: a caravan on a dune ridge, ships hovering over the far horizon
+		function details(t: number, ink: string, horizon: number) {
+			const W = st.w;
+			const H = st.h;
+			const c = ctx!;
+			c.save();
+			c.fillStyle = ink;
+			c.strokeStyle = ink;
+			c.lineCap = 'round';
+			// backlit by the eclipse: a soft warm rim around every silhouette
+			c.shadowColor = 'rgba(226, 104, 72, 0.85)';
+			c.shadowBlur = 7;
+			// walkers: a slow line of figures crossing the middle dune
+			const hgt = clamp(H * 0.019, 9, 17);
+			const span = 0.16;
+			for (let k = 0; k < 4; k++) {
+				const u = ((t * 0.00018 + 0.05 + k * 0.0065) % span) / span; // 0..1 along the walk
+				const fx = W * (0.68 - u * span);
+				const fade = clamp(u / 0.08, 0, 1) * clamp((1 - u) / 0.08, 0, 1);
+				if (fade <= 0) continue;
+				const fy = ridge(1, fx, t);
+				const h = hgt * (k === 0 ? 1.05 : k === 3 ? 0.8 : 1);
+				const step = Math.sin(t * 0.35 + k * 1.7);
+				c.globalAlpha = fade;
+				c.lineWidth = Math.max(1, h * 0.13);
+				// legs
+				c.beginPath();
+				c.moveTo(fx, fy - h * 0.42);
+				c.lineTo(fx + step * h * 0.16, fy);
+				c.moveTo(fx, fy - h * 0.42);
+				c.lineTo(fx - step * h * 0.16, fy);
+				c.stroke();
+				// cloak, leaning into the walk
+				c.beginPath();
+				c.moveTo(fx - h * 0.04, fy - h * 0.86);
+				c.lineTo(fx - h * 0.2, fy - h * 0.3);
+				c.lineTo(fx + h * 0.14, fy - h * 0.3);
+				c.closePath();
+				c.fill();
+				// head
+				c.beginPath();
+				c.arc(fx - h * 0.05, fy - h * 0.9, h * 0.11, 0, Math.PI * 2);
+				c.fill();
+				// the lead walker carries a staff
+				if (k === 0) {
+					c.lineWidth = Math.max(0.8, h * 0.07);
+					c.beginPath();
+					c.moveTo(fx - h * 0.22, fy - h * 1.05);
+					c.lineTo(fx - h * 0.3, fy);
+					c.stroke();
+				}
+			}
+			// ships: distant monoliths hovering over the left horizon
+			c.globalAlpha = 0.92;
+			const ships = [
+				{ x: 0.08, y: 0.035, w: 0.007, h: 0.08 },
+				{ x: 0.17, y: 0.022, w: 0.0045, h: 0.048 },
+				{ x: 0.245, y: 0.014, w: 0.003, h: 0.03 },
+			];
+			for (const [i, sh] of ships.entries()) {
+				const bob = Math.sin(t * 0.01 + i * 2) * H * 0.003;
+				const w = Math.max(2, W * sh.w);
+				const hh = H * sh.h;
+				const x = W * sh.x;
+				const bottom = horizon - H * sh.y + bob;
+				c.beginPath();
+				c.moveTo(x - w / 2, bottom);
+				c.lineTo(x - w / 2, bottom - hh * 0.92);
+				c.lineTo(x, bottom - hh);
+				c.lineTo(x + w / 2, bottom - hh * 0.92);
+				c.lineTo(x + w / 2, bottom);
+				c.closePath();
+				c.fill();
+			}
+			// an ornithopter drifting across, wings flickering
+			const ou = (t * 0.0006 + 0.4) % 1;
+			const ox = W * (0.02 + ou * 0.34);
+			const oy = horizon - H * (0.07 + 0.012 * Math.sin(t * 0.02));
+			const os = clamp(W * 0.006, 4, 8);
+			c.globalAlpha = clamp(ou / 0.1, 0, 1) * clamp((1 - ou) / 0.1, 0, 1);
+			c.beginPath();
+			c.ellipse(ox, oy, os, os * 0.32, 0, 0, Math.PI * 2);
+			c.fill();
+			const flap = Math.sin(t * 1.3) * os * 0.5;
+			c.lineWidth = 1;
+			c.beginPath();
+			c.moveTo(ox - os * 1.6, oy - os * 0.2 - flap);
+			c.lineTo(ox + os * 0.2, oy - os * 0.1);
+			c.lineTo(ox + os * 1.8, oy - os * 0.2 - flap);
+			c.stroke();
+			c.restore();
 		}
 		let last = 0;
 		function loop(now: number) {
