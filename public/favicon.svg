@@ -3,8 +3,8 @@
     <radialGradient id="corona" cx="32" cy="32" r="30" gradientUnits="userSpaceOnUse">
       <stop offset="0.52" stop-color="#ffb4a0"/>
       <stop offset="0.6" stop-color="#ce4a2a"/>
-      <stop offset="0.78" stop-color="#8a2f1c" stop-opacity="0.75"/>
-      <stop offset="1" stop-color="#3c1e15" stop-opacity="0"/>
+      <stop offset="0.75" stop-color="#ce4a2a" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ce4a2a" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="bead" cx="20.5" cy="42" r="7" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#fff1e6"/>
@@ -12,7 +12,6 @@
       <stop offset="1" stop-color="#ce4a2a" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="#1e1411"/>
   <circle cx="32" cy="32" r="30" fill="url(#corona)"/>
   <circle cx="33.5" cy="30.5" r="16.5" fill="#0d0806"/>
   <circle cx="20.5" cy="42" r="7" fill="url(#bead)"/>
