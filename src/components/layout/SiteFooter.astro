@@ -9,10 +9,8 @@ const links = [
 ---
 
 <footer class="relative z-10 container mx-auto px-4 pb-14 pt-10 sm:px-8">
-	<div class="mx-auto max-w-5xl border-t border-border pt-8 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-		<p class="font-condensed text-4xl sm:text-5xl leading-[0.9] text-foreground/90">
-			Engineer by day,<br />writer by habit.
-		</p>
+	<div class="mx-auto max-w-5xl border-t border-border pt-8 flex flex-col gap-6 sm:flex-row-reverse sm:items-center sm:justify-between">
+		<p class="font-mono text-xs text-comment">© {year} gnabak</p>
 		<div class="space-y-3 font-mono text-xs text-comment sm:text-right">
 			<ul class="flex flex-wrap gap-5 sm:justify-end">
 				{links.map(({ href, label, ext }) => (
@@ -25,7 +23,6 @@ const links = [
 					</li>
 				))}
 			</ul>
-			<p>© {year} gnabak</p>
 		</div>
 	</div>
 </footer>
