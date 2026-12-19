@@ -270,7 +270,7 @@ const { latestHref = '/posts' } = Astro.props;
 						const hx = (px - halo.x) / halo.rx;
 						const hy = (py - halo.y) / halo.ry;
 						const d2 = hx * hx + hy * hy;
-						if (d2 < 1) b = Math.max(b, (0.2 + 0.5 * (1 - d2)) * (0.85 + 0.15 * hash(x, y + Math.floor(t / 2))));
+						if (d2 < 1) b = Math.max(b, 0.2 + 0.5 * (1 - d2));
 					}
 					const cov = coverAt(x, y);
 					if (cov > 0.32) continue;
@@ -334,8 +334,11 @@ const { latestHref = '/posts' } = Astro.props;
 					if (score > bestScore) { bestScore = score; figX = x; }
 				}
 			}
-			const footX = figX ?? st.w * 0.7;
-			const footY = ridge(2, footX, t) + st.ch * 0.3;
+			// snap the feet to the character grid so the body covers the same cells every frame;
+			// it steps down or up a whole row as the dune drifts, and only the cape moves
+			const col = Math.round((figX ?? st.w * 0.7) / st.cw);
+			const footX = (col + 0.5) * st.cw;
+			const footY = Math.round(ridge(2, footX, t) / st.ch) * st.ch + st.ch * 0.3;
 			// a pocket of blown sand catching the light behind the figure, so it stands out
 			halo = { x: footX + h * 0.3, y: footY - h * 0.55, rx: h * 1.05, ry: h * 0.75 };
 			const SS = 4; // samples per cell side
@@ -353,12 +356,11 @@ const { latestHref = '/posts' } = Astro.props;
 			c.scale(h, h);
 			c.fillStyle = c.strokeStyle = '#000';
 			c.lineCap = 'round';
-			// legs, a little apart
-			c.lineWidth = 0.075;
+			// legs, solid down to the sand so no gap opens between them
 			c.beginPath();
-			c.moveTo(-0.09, 0); c.lineTo(-0.04, -0.44);
-			c.moveTo(0.07, 0); c.lineTo(0.03, -0.44);
-			c.stroke();
+			c.moveTo(-0.11, 0); c.lineTo(0.1, 0); c.lineTo(0.08, -0.44); c.lineTo(-0.08, -0.44);
+			c.closePath();
+			c.fill();
 			// body and hood
 			c.beginPath();
 			c.moveTo(-0.12, -0.74); c.lineTo(0.1, -0.76); c.lineTo(0.09, -0.4); c.lineTo(-0.09, -0.4);
