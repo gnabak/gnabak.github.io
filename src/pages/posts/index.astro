@@ -17,11 +17,9 @@ const tagsWithCount = getAllTags(posts);
 	description="Writing about web development, programming, and tools."
 >
 	<div class="mb-12 space-y-6">
-		<div class="font-mono text-sm space-y-1">
-			<p>
-				<span class="text-comment">$</span> <span class="text-foreground">ls ~/posts</span>
-			</p>
-			<p class="text-comment">&gt; {posts.length} posts found</p>
+		<div class="space-y-3">
+			<h1 class="font-condensed text-6xl sm:text-8xl leading-[0.9]">Writing</h1>
+			<p class="font-mono text-sm text-comment">{posts.length} {posts.length === 1 ? 'post' : 'posts'}</p>
 		</div>
 
 		{tagsWithCount.length > 0 && (
@@ -36,9 +34,9 @@ const tagsWithCount = getAllTags(posts);
 	</div>
 
 	{posts.length > 0 ? (
-		<div class="space-y-6">
-			{posts.map((post, index) => (
-				<BlogCard post={post} lineNumber={index + 1} />
+		<div class="border-t-2 border-orange">
+			{posts.map((post) => (
+				<BlogCard post={post} />
 			))}
 		</div>
 	) : (

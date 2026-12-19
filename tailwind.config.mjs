@@ -18,8 +18,8 @@ export default {
 				comment: 'rgb(var(--color-comment) / <alpha-value>)',
 			},
 			fontFamily: {
-				sans: ['Inter', 'system-ui', 'sans-serif'],
-				display: ['JetBrains Mono', 'monospace'],
+				sans: ['Archivo Variable', 'Inter', 'system-ui', 'sans-serif'],
+				display: ['Archivo Variable', 'Inter', 'system-ui', 'sans-serif'],
 				mono: ['JetBrains Mono', 'monospace'],
 			},
 			typography: () => ({

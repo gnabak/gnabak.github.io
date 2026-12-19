@@ -4,6 +4,7 @@
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
 @import '@fontsource/space-grotesk/700.css';
+@import '@fontsource-variable/archivo/wdth.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
 @import '@fontsource/jetbrains-mono/700.css';
@@ -12,20 +13,19 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Theme color tokens — summer terminal palette */
-/* Default: dark (warm summer night) */
+/* Theme colour tokens: umber and blood orange, from the eclipse hero */
 :root {
-	--color-background: 15 15 22;       /* warm navy */
-	--color-foreground: 225 218 200;    /* warm cream */
-	--color-muted: 25 25 35;            /* deep twilight */
-	--color-border: 50 50 60;           /* dusky edge */
-	--color-green: 85 220 120;          /* meadow green — links */
-	--color-orange: 255 165 55;         /* sunset amber — tags */
-	--color-lime: 95 195 245;           /* summer sky — metadata */
-	--color-gold: 240 195 75;           /* golden hour — headings */
-	--color-red: 255 110 100;           /* coral hibiscus — errors */
-	--color-comment: 120 155 100;       /* sage grass — comments */
-	--color-primary: 240 195 75;
+	--color-background: 30 18 15;       /* umber night, the hero's first frame */
+	--color-foreground: 243 228 212;    /* warm cream */
+	--color-muted: 46 28 22;            /* deeper umber */
+	--color-border: 78 46 36;           /* burnt edge */
+	--color-green: 236 142 108;         /* peach: links */
+	--color-orange: 214 84 52;          /* blood orange: accents */
+	--color-lime: 200 156 136;          /* dusty rose: metadata */
+	--color-gold: 240 186 152;          /* pale peach: headings */
+	--color-red: 226 104 82;            /* ember: code */
+	--color-comment: 172 132 116;       /* sand shadow: secondary text */
+	--color-primary: 214 84 52;
 }
 
 
@@ -38,18 +38,6 @@
 		@apply bg-background text-foreground transition-colors duration-200;
 	}
 
-	/* Dark mode (default): subtle scanline texture */
-	body {
-		background-image: repeating-linear-gradient(
-			0deg,
-			rgb(var(--color-foreground) / 0.015) 0px,
-			rgb(var(--color-foreground) / 0.015) 1px,
-			transparent 1px,
-			transparent 3px
-		);
-		background-size: 100% 3px;
-	}
-
 	/* Light mode: subtle dot grid texture */
 	@media (prefers-color-scheme: light) {
 		body {
@@ -59,11 +47,21 @@
 	}
 
 	::selection {
-		background-color: rgb(var(--color-gold) / 0.25);
+		background-color: rgb(var(--color-orange) / 0.4);
+		color: rgb(var(--color-foreground));
 	}
 }
 
 @layer components {
+	/* Condensed capitals for big headlines (Archivo at its narrowest width) */
+	.font-condensed {
+		font-family: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+		font-stretch: 62%;
+		font-weight: 900;
+		text-transform: uppercase;
+		letter-spacing: -0.005em;
+	}
+
 	.focus-visible-ring {
 		@apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background;
 	}
@@ -139,21 +137,6 @@
 	[data-animate].in-view {
 		opacity: 1;
 		transform: none;
-	}
-
-	/* ─── CRT vignette overlay ──────────────────────────────────────── */
-	/* Only in dark mode (default, no data-theme="light") */
-	:root:not([data-theme="light"]) body::after {
-		content: '';
-		position: fixed;
-		inset: 0;
-		pointer-events: none;
-		z-index: 9998;
-		background: radial-gradient(
-			ellipse at 50% 40%,
-			transparent 52%,
-			rgb(0 0 0 / 0.32) 100%
-		);
 	}
 
 	/* ─── ASCII banner glitch effect ───────────────────────────────── */
