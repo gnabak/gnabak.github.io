@@ -356,11 +356,12 @@ const { latestHref = '/posts' } = Astro.props;
 			c.scale(h, h);
 			c.fillStyle = c.strokeStyle = '#000';
 			c.lineCap = 'round';
-			// legs, solid down to the sand so no gap opens between them
+			// legs, a little apart; the grid is fixed, so the cell between them always holds a character
+			c.lineWidth = 0.075;
 			c.beginPath();
-			c.moveTo(-0.11, 0); c.lineTo(0.1, 0); c.lineTo(0.08, -0.44); c.lineTo(-0.08, -0.44);
-			c.closePath();
-			c.fill();
+			c.moveTo(-0.09, 0); c.lineTo(-0.04, -0.44);
+			c.moveTo(0.07, 0); c.lineTo(0.03, -0.44);
+			c.stroke();
 			// body and hood
 			c.beginPath();
 			c.moveTo(-0.12, -0.74); c.lineTo(0.1, -0.76); c.lineTo(0.09, -0.4); c.lineTo(-0.09, -0.4);
