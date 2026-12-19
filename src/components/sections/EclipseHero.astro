@@ -391,17 +391,18 @@ const { latestHref = '/posts' } = Astro.props;
 						for (let i = 0; i < SS; i++) sum += img[((y * SS + j) * fig.width + x * SS + i) * 4 + 3];
 					cover[y * fw + x] = sum / (255 * SS * SS);
 				}
-			// the head is always exactly one cell, sitting on top of the body's column
+			// the head is always exactly one cell, on top of the body's column. Its row comes from
+			// the body's geometry (not from scanning), so the rippling cape can't move it, and the
+			// cape is kept out of that row so the head never widens
 			const hc = col - fx0;
-			if (hc >= 0 && hc < fw) {
-				let top = fh;
-				for (let y = 0; y < fh; y++) if (cover[y * fw + hc] > 0.32) { top = y; break; }
-				if (top > 0 && top < fh) {
-					cover[(top - 1) * fw + hc] = 1;
-					for (const dx of [-1, 1]) {
-						const i = hc + dx;
-						if (i >= 0 && i < fw) cover[(top - 1) * fw + i] = Math.max(cover[(top - 1) * fw + i], 0.1);
-					}
+			const hr = Math.floor((footY - h * 0.74) / st.ch) - fy0 - 1;
+			if (hc >= 0 && hc < fw && hr >= 0 && hr < fh) {
+				for (let y = 0; y <= hr; y++)
+					for (let x = 0; x < fw; x++) cover[y * fw + x] = Math.min(cover[y * fw + x], 0.1);
+				cover[hr * fw + hc] = 1;
+				for (const dx of [-1, 1]) {
+					const i = hc + dx;
+					if (i >= 0 && i < fw) cover[hr * fw + i] = 0.1;
 				}
 			}
 		}
