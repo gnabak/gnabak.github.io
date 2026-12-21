@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import PageLayout from '@/layouts/PageLayout.astro';
+import ProjectCard from '@/components/projects/ProjectCard.astro';
 import { sortProjectsByOrder } from '@/utils/sortPosts';
 
 const allProjects = await getCollection('projects');
@@ -10,17 +11,7 @@ const projects = sortProjectsByOrder(allProjects);
 <PageLayout title="Projects" description="Things I've built." heading="Projects" kicker={`${projects.length} built`}>
 	{projects.length > 0 ? (
 		<div class="border-t-2 border-orange">
-			{projects.map((project) => (
-				<a href={`/projects/${project.slug}`} class="block group border-b border-border">
-					<article class="grid gap-3 py-8 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-10">
-						<p class="font-mono text-xs text-orange">{project.data.techStack?.slice(0, 3).join(' · ')}</p>
-						<div class="space-y-2">
-							<h2 class="text-3xl sm:text-4xl font-bold leading-[1.05] [font-stretch:112%] group-hover:text-green transition-colors">{project.data.title}</h2>
-							<p class="text-foreground/70 max-w-prose">{project.data.description}</p>
-						</div>
-					</article>
-				</a>
-			))}
+			{projects.map((project) => <ProjectCard project={project} />)}
 		</div>
 	) : (
 		<p class="text-comment">No projects yet.</p>
