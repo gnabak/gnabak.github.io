@@ -30,6 +30,10 @@ const projects = defineCollection({
 		featured: z.boolean().default(false),
 		completedDate: z.coerce.date(),
 		order: z.number().default(0),
+		/** Live page to embed in an iframe on the project page. */
+		embedUrl: z.string().url().optional(),
+		/** A braille text frame (U+2800 block), drawn as a dot matrix on the cards. */
+		preview: z.string().optional(),
 	}),
 });
 

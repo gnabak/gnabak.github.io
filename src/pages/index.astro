@@ -4,6 +4,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import BlogCard from '@/components/blog/BlogCard.astro';
 import EclipseHero from '@/components/sections/EclipseHero.astro';
 import SiteFooter from '@/components/layout/SiteFooter.astro';
+import ProjectCard from '@/components/projects/ProjectCard.astro';
 import { sortPostsByDate, filterDraftPosts, getFeaturedProjects } from '@/utils/sortPosts';
 
 // Get latest blog posts (3)
@@ -52,15 +53,7 @@ const featuredProjects = getFeaturedProjects(allProjects).slice(0, 2);
 					</h2>
 					<div class="border-t-2 border-orange">
 						{featuredProjects.map((project) => (
-							<a href={`/projects/${project.slug}`} class="block group border-b border-border" data-animate>
-								<article class="grid gap-3 py-8 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-10">
-									<p class="font-mono text-xs text-orange">{project.data.techStack?.slice(0, 3).join(' · ')}</p>
-									<div class="space-y-2">
-										<h3 class="text-3xl sm:text-4xl font-bold leading-[1.05] [font-stretch:112%] group-hover:text-green transition-colors">{project.data.title}</h3>
-										<p class="text-foreground/70 max-w-prose">{project.data.description}</p>
-									</div>
-								</article>
-							</a>
+							<div data-animate><ProjectCard project={project} headingLevel="h3" /></div>
 						))}
 					</div>
 					<a href="/projects" class="inline-block font-mono text-sm font-semibold underline underline-offset-4 hover:text-green transition-colors">

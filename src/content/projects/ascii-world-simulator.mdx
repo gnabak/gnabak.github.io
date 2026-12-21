@@ -1,0 +1,39 @@
+---
+title: 'ASCII World Simulator'
+description: 'Physics and maths experiments drawn as text: bouncing balls, a chaotic double pendulum and the Lorenz attractor. Rust compiled to WebAssembly, rendered on a canvas in braille, block and ramp characters.'
+techStack: ['Rust', 'WebAssembly', 'TLA+']
+demoUrl: 'https://gnabak.github.io/ascii-world-simulator/'
+embedUrl: 'https://gnabak.github.io/ascii-world-simulator/'
+githubUrl: 'https://github.com/gnabak/ascii-world-simulator'
+featured: true
+completedDate: 2026-12-21
+order: 1
+preview: |2-
+      ⣀⣤⣤⣤⣄⣀     ⢀⣀⣤⡤⠤⣤⣄⡀
+   ⢀⣴⡿⢟⣻⣯⣿⣟⡻⣿⣦⡀⢀⢖⣫⣷⡿⣿⣿⢿⣶⢍⠲⣄
+  ⢠⣿⢏⡴⠋⠁  ⠈⠙⢳⣝⣿⣷⡯⣪⠞⠉⠉⠉⠉⠢⡕⣵⡜⣆
+  ⣿⡏⡾        ⢹⣿⣿⡿⠁      ⠘⡾⣿⣸⡄
+  ⣿⡗⣇        ⣿⣿⣿⣷        ⣧⣿⢻⡇
+  ⢻⣷⢻⡄      ⢀⡿⣿⣿⣿⡀      ⣸⣿⡟⡾
+  ⠈⢿⣷⡹⣦⡀    ⣼⢿⡿⣿⣿⡷⣀  ⢀⣠⣾⢟⡟⡽⠃
+    ⠙⢿⣮⣝⣳⠶⠶⢟⣡⣿⡇⢻⡿⣝⡾⣿⣿⣿⣻⠕⣫⠞⠁
+      ⠙⠻⠿⣿⣿⣿⡿⠋ ⠈⠻⣮⣝⣛⣯⣭⠶⠋⠁
+                  ⠈⠉
+---
+
+Three experiments run today, each one a small world with its own rules:
+
+- **Bouncing balls.** Balls under gravity in a box, losing speed at every bounce.
+- **Double pendulum.** Two rods and one hinge. Ghost copies nudged by a billionth of a radian drift apart until they share nothing.
+- **Lorenz attractor.** Three equations and two wings. Ghosts a hundred-millionth apart end up on opposite sides.
+
+Every frame comes from a Rust core that runs on a fixed timestep. The same core drives a command-line tool, which prints frames as plain text, and the browser build, which compiles it to WebAssembly and draws each cell on a canvas. Braille, half-block and character-ramp modes trade resolution for texture.
+
+## Keeping it correct
+
+The simulator is also an experiment in how much rigour a toy can carry:
+
+- **Contracts.** Functions declare their pre- and postconditions, checked on every test run and recorded in a lock file.
+- **Tests first.** Each experiment ships with acceptance checks and a golden reference frame per render mode.
+- **Model checking.** The fixed-timestep loop is modelled in TLA+ and checked with TLC, and a property test replays the same actions on the real code.
+- **Proofs.** Kani harnesses cover some of the render functions.

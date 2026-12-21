@@ -2,6 +2,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import PageLayout from '@/layouts/PageLayout.astro';
 import { formatDate } from '@/utils/formatDate';
+import BrailleDots from '@/components/projects/BrailleDots.astro';
 
 export async function getStaticPaths() {
 	const projects = await getCollection('projects');
@@ -17,7 +18,7 @@ interface Props {
 }
 
 const { project } = Astro.props;
-const { title, description, techStack, demoUrl, githubUrl, completedDate } = project.data;
+const { title, description, techStack, demoUrl, githubUrl, completedDate, embedUrl, preview } = project.data;
 const { Content } = await project.render();
 ---
 
@@ -25,12 +26,37 @@ const { Content } = await project.render();
 	<div slot="intro" class="mt-6 space-y-4">
 		<p class="max-w-2xl text-lg text-foreground/75">{description}</p>
 		<div class="flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-comment">
-			<span>Completed {formatDate(completedDate)}</span>
+			<span>Updated {formatDate(completedDate)}</span>
 			{techStack && techStack.length > 0 && <span class="text-orange">{techStack.join(' · ')}</span>}
 			{demoUrl && <a href={demoUrl} target="_blank" rel="noopener noreferrer" class="text-green hover:text-gold">Live demo ↗</a>}
 			{githubUrl && <a href={githubUrl} target="_blank" rel="noopener noreferrer" class="text-green hover:text-gold">Source ↗</a>}
 		</div>
 	</div>
+
+	{embedUrl && (
+		<figure class="mb-14 hidden space-y-3 md:block">
+			<div class="overflow-hidden rounded-lg border border-border bg-black/30">
+				<iframe
+					src={embedUrl}
+					title={`${title}, running live`}
+					loading="lazy"
+					class="block h-[82vh] max-h-[900px] min-h-[560px] w-full"
+				></iframe>
+			</div>
+			<figcaption class="flex flex-wrap justify-between gap-2 font-mono text-xs text-comment">
+				<span>Running live. Click inside, then try space, m and s.</span>
+				<a href={embedUrl} target="_blank" rel="noopener noreferrer" class="text-green hover:text-gold">Open full screen ↗</a>
+			</figcaption>
+		</figure>
+	)}
+	{preview && (
+		<div class:list={['mb-14 space-y-4', embedUrl && 'md:hidden']}>
+			<BrailleDots frame={preview} class="h-40 w-full text-orange/80 sm:h-48" label={`A frame from ${title}`} />
+			{embedUrl && (
+				<a href={embedUrl} target="_blank" rel="noopener noreferrer" class="inline-block font-mono text-sm font-semibold text-green underline underline-offset-4 hover:text-gold">Run it live ↗</a>
+			)}
+		</div>
+	)}
 
 	<article class="prose prose-lg max-w-[68ch]">
 		<Content />

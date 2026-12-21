@@ -1,0 +1,53 @@
+---
+// Draws a braille text frame (as printed by ascii-world-simulator's CLI) as a
+// dot matrix in SVG. Each braille cell is a 2×4 grid of dots; drawing them as
+// circles keeps the frame crisp without relying on a font that has braille.
+interface Props {
+	frame: string;
+	class?: string;
+	label?: string;
+}
+
+const { frame, class: className, label } = Astro.props;
+
+// Dot bit for (column, row) inside one braille cell.
+const BITS = [
+	[0x01, 0x02, 0x04, 0x40],
+	[0x08, 0x10, 0x20, 0x80],
+];
+
+const lines = frame.replace(/\s+$/, '').split('\n');
+const dots: [number, number][] = [];
+let cols = 0;
+lines.forEach((line, row) => {
+	const chars = [...line];
+	cols = Math.max(cols, chars.length);
+	chars.forEach((ch, col) => {
+		const code = ch.codePointAt(0)! - 0x2800;
+		if (code <= 0 || code > 0xff) return;
+		for (let dx = 0; dx < 2; dx++) {
+			for (let dy = 0; dy < 4; dy++) {
+				if (code & BITS[dx][dy]) dots.push([col * 2 + dx, row * 4 + dy]);
+			}
+		}
+	});
+});
+
+// Braille cells are about twice as tall as wide, so a dot step of 1 across
+// and 1 down keeps the frame's proportions.
+const width = cols * 2;
+const height = lines.length * 4;
+---
+
+<svg
+	class={className}
+	viewBox={`-0.5 -0.5 ${width} ${height}`}
+	preserveAspectRatio="xMinYMid meet"
+	role={label ? 'img' : undefined}
+	aria-label={label}
+	aria-hidden={label ? undefined : 'true'}
+>
+	<g fill="currentColor">
+		{dots.map(([x, y]) => <circle cx={x} cy={y} r="0.32" />)}
+	</g>
+</svg>
